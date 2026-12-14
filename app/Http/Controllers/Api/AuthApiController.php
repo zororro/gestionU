@@ -20,10 +20,15 @@ class AuthApiController extends Controller
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ], [
             'name.required' => 'Le nom est obligatoire.',
+            'name.string' => 'Le nom doit être un texte valide.',
+            'name.max' => 'Le nom ne doit pas dépasser 255 caractères.',
             'email.required' => 'L\'adresse e-mail est obligatoire.',
+            'email.string' => 'L\'adresse e-mail doit être un texte valide.',
             'email.email' => 'L\'adresse e-mail doit être valide.',
+            'email.max' => 'L\'adresse e-mail ne doit pas dépasser 255 caractères.',
             'email.unique' => 'Cette adresse e-mail est déjà utilisée.',
             'password.required' => 'Le mot de passe est obligatoire.',
+            'password.string' => 'Le mot de passe doit être un texte valide.',
             'password.min' => 'Le mot de passe doit contenir au moins 6 caractères.',
             'password.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
         ]);
@@ -53,12 +58,15 @@ class AuthApiController extends Controller
     public function login(Request $request)
     {
         $validated = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string'],
         ], [
             'email.required' => 'L\'adresse e-mail est obligatoire.',
+            'email.string' => 'L\'adresse e-mail doit être un texte valide.',
             'email.email' => 'L\'adresse e-mail doit être valide.',
+            'email.max' => 'L\'adresse e-mail ne doit pas dépasser 255 caractères.',
             'password.required' => 'Le mot de passe est obligatoire.',
+            'password.string' => 'Le mot de passe doit être un texte valide.',
         ]);
 
         $user = User::where('email', $validated['email'])->first();

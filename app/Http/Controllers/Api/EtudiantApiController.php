@@ -56,8 +56,14 @@ class EtudiantApiController extends Controller
     /**
      * Renvoie les détails d'un étudiant avec sa filière.
      */
-    public function show(int $id): JsonResponse|EtudiantResource
+    public function show(string $id): JsonResponse|EtudiantResource
     {
+        if (! ctype_digit($id)) {
+            return response()->json([
+                'message' => 'Étudiant introuvable.',
+            ], 404);
+        }
+
         $etudiant = Etudiant::with('filiere')->find($id);
 
         if (! $etudiant) {

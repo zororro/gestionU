@@ -84,11 +84,15 @@ class ApiTest extends TestCase
         $badRegister = $this->postJson('/api/register', [
             'name' => '',
             'email' => 'invalide',
-            'password' => '123',
-            'password_confirmation' => '456',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret456',
         ]);
         $badRegister->assertStatus(422)
             ->assertJsonValidationErrors(['name', 'email', 'password']);
+        $badRegister->assertJsonPath(
+            'errors.password.0',
+            'La confirmation du mot de passe ne correspond pas.'
+        );
 
         $register = $this->postJson('/api/register', [
             'name' => 'Fatou Api',
@@ -172,6 +176,11 @@ class ApiTest extends TestCase
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/etudiants/99999')
             ->assertStatus(404)
+            ->assertJson(['message' => 'Étudiant introuvable.']);
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/etudiants/invalide')
+            ->assertNotFound()
             ->assertJson(['message' => 'Étudiant introuvable.']);
     }
 }
