@@ -9,8 +9,20 @@ class FiliereSeeder extends Seeder
 {
     public function run(): void
     {
-        Filiere::create(['code' => 'INFO', 'nom' => 'Informatique', 'description' => 'Génie logiciel']);
-        Filiere::create(['code' => 'GEST', 'nom' => 'Gestion', 'description' => 'Comptabilité et gestion']);
-        Filiere::create(['code' => 'DROI', 'nom' => 'Droit', 'description' => 'Droit des affaires']);
+        $filieres = [
+            ['code' => 'INFO', 'nom' => 'Informatique', 'description' => 'Génie logiciel'],
+            ['code' => 'GEST', 'nom' => 'Gestion', 'description' => 'Comptabilité et gestion'],
+            ['code' => 'DROI', 'nom' => 'Droit', 'description' => 'Droit des affaires'],
+        ];
+
+        foreach ($filieres as $filiere) {
+            Filiere::firstOrCreate(
+                ['code' => $filiere['code']],
+                [
+                    'nom' => $filiere['nom'],
+                    'description' => $filiere['description'],
+                ]
+            );
+        }
     }
 }
