@@ -5,25 +5,37 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EtudiantResource;
 use App\Models\Etudiant;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class EtudiantApiController extends Controller
 {
     /**
      * Renvoie la liste des étudiants (avec recherche ?q= par nom, prénom ou matricule).
      */
-    public function index(Request $request)
+    public function index(Request $request): AnonymousResourceCollection
     {
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'sort' => ['sometimes', 'in:name,latest'],
         ], [
             'q.string' => 'Le terme de recherche doit être un texte valide.',
             'q.max' => 'Le terme de recherche ne doit pas dépasser 100 caractères.',
+            'page.integer' => 'Le numéro de page doit être un nombre entier.',
+            'page.min' => 'Le numéro de page doit être supérieur à zéro.',
+            'per_page.integer' => 'Le nombre de résultats par page doit être un nombre entier.',
+            'per_page.min' => 'Il faut afficher au moins un résultat par page.',
+            'per_page.max' => 'Le nombre de résultats par page ne peut pas dépasser 100.',
+            'sort.in' => 'Le tri demandé est invalide.',
         ]);
 
         $q = trim((string) ($validated['q'] ?? ''));
 
-        $etudiants = Etudiant::with('filiere')
+        $etudiants = Etudiant::query()
+            ->with('filiere')
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($subQuery) use ($q) {
                     $subQuery->where('nom', 'like', "%{$q}%")
@@ -31,9 +43,12 @@ class EtudiantApiController extends Controller
                         ->orWhere('matricule', 'like', "%{$q}%");
                 });
             })
-            ->orderBy('nom')
-            ->orderBy('prenom')
-            ->get();
+            ->when(
+                ($validated['sort'] ?? 'name') === 'latest',
+                fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
+                fn ($query) => $query->orderBy('nom')->orderBy('prenom')
+            )
+            ->paginate($validated['per_page'] ?? 15);
 
         return EtudiantResource::collection($etudiants);
     }
@@ -41,7 +56,7 @@ class EtudiantApiController extends Controller
     /**
      * Renvoie les détails d'un étudiant avec sa filière.
      */
-    public function show($id)
+    public function show(int $id): JsonResponse|EtudiantResource
     {
         $etudiant = Etudiant::with('filiere')->find($id);
 

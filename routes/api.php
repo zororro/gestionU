@@ -15,3 +15,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/etudiants', [EtudiantApiController::class, 'index']);
     Route::get('/etudiants/{id}', [EtudiantApiController::class, 'show']);
 });
+use App\Http\Controllers\Api\StatsApiController;
+Route::get('/stats', [StatsApiController::class, 'index']);

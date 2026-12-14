@@ -25,6 +25,60 @@ class ApiTest extends TestCase
             ->assertJsonFragment(['code' => 'INFO', 'nom' => 'Informatique']);
     }
 
+    public function test_api_stats_are_public_and_include_total_counts(): void
+    {
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        Etudiant::create([
+            'matricule' => 'ETU-001',
+            'nom' => 'Diallo',
+            'prenom' => 'Aminata',
+            'filiere_id' => $filiere->id,
+        ]);
+
+        $this->getJson('/api/stats')
+            ->assertOk()
+            ->assertExactJson(['data' => ['etudiants' => 1, 'filieres' => 1]]);
+    }
+
+    public function test_api_etudiants_support_pagination_and_latest_order(): void
+    {
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $ancien = Etudiant::create([
+            'matricule' => 'ETU-001',
+            'nom' => 'Diallo',
+            'prenom' => 'Aminata',
+            'filiere_id' => $filiere->id,
+            'created_at' => now()->subDay(),
+        ]);
+        Etudiant::create([
+            'matricule' => 'ETU-002',
+            'nom' => 'Traoré',
+            'prenom' => 'Moussa',
+            'filiere_id' => $filiere->id,
+        ]);
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/etudiants?per_page=1&page=2&sort=latest');
+
+        $response->assertOk()
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.per_page', 1)
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.id', $ancien->id);
+    }
+
+    public function test_api_etudiants_return_french_validation_errors_for_invalid_pagination(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/etudiants?per_page=101')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['per_page'])
+            ->assertJsonPath('errors.per_page.0', 'Le nombre de résultats par page ne peut pas dépasser 100.');
+    }
+
     public function test_api_register_login_and_logout_flow(): void
     {
         $badRegister = $this->postJson('/api/register', [
@@ -61,7 +115,7 @@ class ApiTest extends TestCase
 
         $token = $login->json('token');
 
-        $logout = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $logout = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/logout');
         $logout->assertStatus(200)
             ->assertJson(['message' => 'Déconnexion réussie.']);
@@ -85,7 +139,7 @@ class ApiTest extends TestCase
 
         // Non authentifié -> 401
         $this->getJson('/api/etudiants')->assertStatus(401);
-        $this->getJson('/api/etudiants/' . $etu1->id)->assertStatus(401);
+        $this->getJson('/api/etudiants/'.$etu1->id)->assertStatus(401);
 
         $user = User::create([
             'name' => 'Mobile User',
@@ -95,27 +149,27 @@ class ApiTest extends TestCase
         $token = $user->createToken('test-token')->plainTextToken;
 
         // Liste complète
-        $this->withHeader('Authorization', 'Bearer ' . $token)
+        $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/etudiants')
             ->assertStatus(200)
             ->assertJsonCount(2, 'data');
 
         // Recherche par ?q=
-        $this->withHeader('Authorization', 'Bearer ' . $token)
+        $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/etudiants?q=Diallo')
             ->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonFragment(['matricule' => 'ETU-2026-001', 'nom' => 'Diallo']);
 
         // Détails d'un étudiant avec sa filière
-        $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/etudiants/' . $etu1->id)
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/etudiants/'.$etu1->id)
             ->assertStatus(200)
             ->assertJsonPath('data.matricule', 'ETU-2026-001')
             ->assertJsonPath('data.filiere.code', 'INFO');
 
         // Étudiant introuvable -> 404 JSON
-        $this->withHeader('Authorization', 'Bearer ' . $token)
+        $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/etudiants/99999')
             ->assertStatus(404)
             ->assertJson(['message' => 'Étudiant introuvable.']);
