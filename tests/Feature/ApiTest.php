@@ -13,6 +13,13 @@ class ApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_api_root_lists_available_endpoints(): void
+    {
+        $this->getJson('/api')
+            ->assertOk()
+            ->assertJsonPath('endpoints.stats', '/api/stats');
+    }
+
     public function test_api_filieres_returns_json_list(): void
     {
         Filiere::create(['code' => 'INFO', 'nom' => 'Informatique', 'description' => 'Génie logiciel']);

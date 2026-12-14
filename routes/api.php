@@ -6,6 +6,19 @@ use App\Http\Controllers\Api\FiliereApiController;
 use App\Http\Controllers\Api\StatsApiController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/', function () {
+    return response()->json([
+        'message' => 'API GestionU disponible',
+        'endpoints' => [
+            'filieres' => '/api/filieres',
+            'stats' => '/api/stats',
+            'login' => '/api/login',
+            'register' => '/api/register',
+            'etudiants' => '/api/etudiants',
+        ],
+    ]);
+});
+
 Route::get('/filieres', [FiliereApiController::class, 'index']);
 Route::get('/stats', [StatsApiController::class, 'index']);
 
