@@ -5,5 +5,8 @@
     <color name="accent_blue">#2563EB</color>
     <color name="bg_page">#F1F5F9</color>
     <color name="text_main">#0F172A</color>
+    <color name="text_muted">#475569</color>
+    <color name="border_color">#CBD5E1</color>
+    <color name="toolbar_subtitle">#DBEAFE</color>
     <color name="white">#FFFFFF</color>
 </resources>

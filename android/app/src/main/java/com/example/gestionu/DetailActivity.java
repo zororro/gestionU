@@ -13,6 +13,7 @@ import org.json.JSONObject;
 
 public class DetailActivity extends AppCompatActivity {
 
+    private TextView tvDetailId;
     private TextView tvDetailMatricule;
     private TextView tvDetailNom;
     private TextView tvDetailPrenom;
@@ -27,6 +28,7 @@ public class DetailActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_detail);
 
+        tvDetailId = findViewById(R.id.tvDetailId);
         tvDetailMatricule = findViewById(R.id.tvDetailMatricule);
         tvDetailNom = findViewById(R.id.tvDetailNom);
         tvDetailPrenom = findViewById(R.id.tvDetailPrenom);
@@ -71,6 +73,7 @@ public class DetailActivity extends AppCompatActivity {
 
                 mainHandler.post(() -> {
                     if (response.code >= 200 && response.code < 300 && data != null) {
+                        tvDetailId.setText("Identifiant : " + data.optString("id"));
                         tvDetailMatricule.setText("Matricule : " + data.optString("matricule"));
                         tvDetailNom.setText("Nom : " + data.optString("nom"));
                         tvDetailPrenom.setText("Prénom : " + data.optString("prenom"));

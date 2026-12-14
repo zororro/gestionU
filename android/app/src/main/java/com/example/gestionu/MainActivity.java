@@ -2,17 +2,35 @@ package com.example.gestionu;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
+import android.view.animation.AlphaAnimation;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ListView;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -21,72 +39,49 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import org.json.JSONArray;
-import org.json.JSONObject;
 
 public class MainActivity extends AppCompatActivity {
 
     public static final String API_BASE = "http://10.0.2.2:8000/api";
     private static final String PREFS_NAME = "gestionu_prefs";
     private static final String KEY_TOKEN = "auth_token";
-
-    private LinearLayout loginLayout;
-    private LinearLayout studentsLayout;
-    private EditText etEmail;
-    private EditText etPassword;
-    private EditText etSearch;
-    private TextView tvLoginError;
-    private TextView tvStatus;
-    private Button btnLogin;
-    private Button btnLogout;
-    private Button btnSearch;
-    private ListView lvEtudiants;
-
-    private final List<Integer> studentIds = new ArrayList<>();
-    private final List<String> studentLabels = new ArrayList<>();
-    private ArrayAdapter<String> adapter;
+    private static final String KEY_NAME = "user_name";
+    private static final String KEY_EMAIL = "user_email";
+    private static final int TAB_HOME = 1;
+    private static final int TAB_SEARCH = 2;
+    private static final int TAB_FILIERES = 3;
+    private static final int TAB_ACCOUNT = 4;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    private FrameLayout contentFrame;
+    private BottomNavigationView bottomNavigation;
+    private int activeTab = TAB_HOME;
+    private int searchPage = 1;
+    private int searchLastPage = 1;
+    private String currentQuery = "";
+    private boolean registerMode;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        loginLayout = findViewById(R.id.loginLayout);
-        studentsLayout = findViewById(R.id.studentsLayout);
-        etEmail = findViewById(R.id.etEmail);
-        etPassword = findViewById(R.id.etPassword);
-        etSearch = findViewById(R.id.etSearch);
-        tvLoginError = findViewById(R.id.tvLoginError);
-        tvStatus = findViewById(R.id.tvStatus);
-        btnLogin = findViewById(R.id.btnLogin);
-        btnLogout = findViewById(R.id.btnLogout);
-        btnSearch = findViewById(R.id.btnSearch);
-        lvEtudiants = findViewById(R.id.lvEtudiants);
+        MaterialToolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.setTitle("gestionU");
+        toolbar.setSubtitle("Gestion universitaire");
 
-        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, studentLabels);
-        lvEtudiants.setAdapter(adapter);
-
-        btnLogin.setOnClickListener(v -> performLogin());
-        btnSearch.setOnClickListener(v -> loadStudents(etSearch.getText().toString().trim()));
-        btnLogout.setOnClickListener(v -> performLogout());
-
-        lvEtudiants.setOnItemClickListener((parent, view, position, id) -> {
-            if (position >= 0 && position < studentIds.size()) {
-                Intent intent = new Intent(MainActivity.this, DetailActivity.class);
-                intent.putExtra("etudiant_id", studentIds.get(position));
-                intent.putExtra("token", getToken());
-                startActivity(intent);
-            }
+        contentFrame = findViewById(R.id.contentFrame);
+        bottomNavigation = findViewById(R.id.bottomNavigation);
+        addNavigationItems();
+        bottomNavigation.setOnItemSelectedListener(item -> {
+            showTab(item.getItemId());
+            return true;
         });
-
-        refreshScreen();
+        bottomNavigation.setSelectedItemId(TAB_HOME);
     }
 
     @Override
@@ -95,197 +90,739 @@ public class MainActivity extends AppCompatActivity {
         executor.shutdown();
     }
 
-    private String getToken() {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        return prefs.getString(KEY_TOKEN, null);
+    private void addNavigationItems() {
+        Menu menu = bottomNavigation.getMenu();
+        menu.add(Menu.NONE, TAB_HOME, Menu.NONE, "Accueil")
+                .setIcon(android.R.drawable.ic_menu_view)
+                .setCheckable(true);
+        menu.add(Menu.NONE, TAB_SEARCH, Menu.NONE, "Recherche")
+                .setIcon(android.R.drawable.ic_menu_search)
+                .setCheckable(true);
+        menu.add(Menu.NONE, TAB_FILIERES, Menu.NONE, "Filières")
+                .setIcon(android.R.drawable.ic_menu_sort_by_size)
+                .setCheckable(true);
+        menu.add(Menu.NONE, TAB_ACCOUNT, Menu.NONE, "Compte")
+                .setIcon(android.R.drawable.ic_menu_myplaces)
+                .setCheckable(true);
     }
 
-    private void saveToken(String token) {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        prefs.edit().putString(KEY_TOKEN, token).apply();
-    }
-
-    private void clearToken() {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        prefs.edit().remove(KEY_TOKEN).apply();
-    }
-
-    private void refreshScreen() {
-        String token = getToken();
-        if (token == null || token.isEmpty()) {
-            loginLayout.setVisibility(View.VISIBLE);
-            studentsLayout.setVisibility(View.GONE);
-            btnLogout.setVisibility(View.GONE);
+    private void showTab(int tab) {
+        activeTab = tab;
+        View page;
+        if (tab == TAB_SEARCH) {
+            page = createSearchPage();
+        } else if (tab == TAB_FILIERES) {
+            page = createFilieresPage();
+        } else if (tab == TAB_ACCOUNT) {
+            page = createAccountPage();
         } else {
-            loginLayout.setVisibility(View.GONE);
-            studentsLayout.setVisibility(View.VISIBLE);
-            btnLogout.setVisibility(View.VISIBLE);
-            loadStudents(etSearch.getText().toString().trim());
+            page = createHomePage();
         }
+
+        contentFrame.removeAllViews();
+        contentFrame.addView(page);
+        AlphaAnimation animation = new AlphaAnimation(0.75f, 1f);
+        animation.setDuration(180);
+        page.startAnimation(animation);
     }
 
-    private void performLogin() {
-        String email = etEmail.getText().toString().trim();
-        String password = etPassword.getText().toString();
-        tvLoginError.setVisibility(View.GONE);
+    private View createHomePage() {
+        LinearLayout page = createPage();
+        String name = getPreferences().getString(KEY_NAME, "");
+        addHeading(page, name.isEmpty() ? "Bienvenue 👋" : "Bonjour, " + name + " 👋",
+                "Retrouvez facilement les informations de votre université.");
 
-        if (email.isEmpty() || password.isEmpty()) {
-            tvLoginError.setText("Veuillez saisir l'e-mail et le mot de passe.");
-            tvLoginError.setVisibility(View.VISIBLE);
+        LinearLayout statsRow = new LinearLayout(this);
+        statsRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView studentCount = new TextView(this);
+        TextView filiereCount = new TextView(this);
+        statsRow.addView(createStatCard("Étudiants", studentCount),
+                new LinearLayout.LayoutParams(0, dp(112), 1f));
+        LinearLayout.LayoutParams secondStatParams = new LinearLayout.LayoutParams(0, dp(112), 1f);
+        secondStatParams.leftMargin = dp(12);
+        statsRow.addView(createStatCard("Filières", filiereCount), secondStatParams);
+        page.addView(statsRow);
+
+        addSectionTitle(page, "Derniers étudiants");
+        TextView status = createStatus("Chargement des dernières informations...");
+        ProgressBar loading = createProgressBar();
+        page.addView(loading);
+        page.addView(status);
+        LinearLayout latestStudents = new LinearLayout(this);
+        latestStudents.setOrientation(LinearLayout.VERTICAL);
+        page.addView(latestStudents);
+
+        loadStats(studentCount, filiereCount, status);
+        String token = getToken();
+        if (token == null) {
+            loading.setVisibility(View.GONE);
+            status.setText("Connectez-vous pour consulter les derniers étudiants.");
+            page.addView(createActionButton("Ouvrir mon compte", v -> selectTab(TAB_ACCOUNT)));
+        } else {
+            loadLatestStudents(token, latestStudents, status, loading);
+        }
+        return wrapPage(page);
+    }
+
+    private View createSearchPage() {
+        LinearLayout page = createPage();
+        addHeading(page, "Recherche", "Cherchez un étudiant par nom, prénom ou matricule.");
+
+        LinearLayout searchRow = new LinearLayout(this);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        EditText searchInput = createInput("Nom, prénom ou matricule", InputType.TYPE_CLASS_TEXT);
+        searchRow.addView(searchInput, new LinearLayout.LayoutParams(0, dp(54), 1f));
+        MaterialButton searchButton = createActionButton("Rechercher", null);
+        LinearLayout.LayoutParams searchButtonParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(54));
+        searchButtonParams.leftMargin = dp(8);
+        searchRow.addView(searchButton, searchButtonParams);
+        page.addView(searchRow);
+
+        ProgressBar loading = createProgressBar();
+        loading.setVisibility(View.GONE);
+        TextView status = createStatus("");
+        status.setVisibility(View.GONE);
+        page.addView(loading);
+        page.addView(status);
+
+        LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        page.addView(results);
+
+        MaterialButton loadMore = createActionButton("Charger plus", null);
+        loadMore.setVisibility(View.GONE);
+        page.addView(loadMore);
+
+        String token = getToken();
+        if (token == null) {
+            showLoginPrompt(page);
+            searchRow.setVisibility(View.GONE);
+        } else {
+            searchButton.setOnClickListener(v -> {
+                currentQuery = searchInput.getText().toString().trim();
+                searchPage = 1;
+                loadSearchResults(currentQuery, searchPage, false, token, results, status, loading, loadMore);
+            });
+            loadMore.setOnClickListener(v -> {
+                if (searchPage < searchLastPage) {
+                    searchPage++;
+                    loadSearchResults(currentQuery, searchPage, true, token, results, status, loading, loadMore);
+                }
+            });
+            loadSearchResults("", 1, false, token, results, status, loading, loadMore);
+        }
+
+        return wrapPage(page);
+    }
+
+    private View createFilieresPage() {
+        LinearLayout page = createPage();
+        addHeading(page, "Filières", "Découvrez les parcours proposés par votre université.");
+        ProgressBar loading = createProgressBar();
+        TextView status = createStatus("Chargement des filières...");
+        LinearLayout filieres = new LinearLayout(this);
+        filieres.setOrientation(LinearLayout.VERTICAL);
+        page.addView(loading);
+        page.addView(status);
+        page.addView(filieres);
+
+        executor.execute(() -> {
+            try {
+                ApiResponse response = request("GET", API_BASE + "/filieres", null, null);
+                JSONObject json = new JSONObject(response.body);
+                JSONArray data = json.optJSONArray("data");
+                mainHandler.post(() -> {
+                    loading.setVisibility(View.GONE);
+                    filieres.removeAllViews();
+                    if (response.code < 200 || response.code >= 300 || data == null) {
+                        status.setText(responseMessage(json, "Impossible de charger les filières."));
+                        return;
+                    }
+                    if (data.length() == 0) {
+                        status.setText("Aucune filière n'est enregistrée pour le moment.");
+                        return;
+                    }
+                    status.setVisibility(View.GONE);
+                    for (int i = 0; i < data.length(); i++) {
+                        JSONObject filiere = data.optJSONObject(i);
+                        if (filiere != null) {
+                            filieres.addView(createFiliereCard(filiere));
+                        }
+                    }
+                });
+            } catch (Exception exception) {
+                mainHandler.post(() -> {
+                    loading.setVisibility(View.GONE);
+                    status.setText("Réseau indisponible. Vérifiez que le serveur Laravel est lancé.");
+                });
+            }
+        });
+        return wrapPage(page);
+    }
+
+    private View createAccountPage() {
+        LinearLayout page = createPage();
+        addHeading(page, "Mon compte", "Accédez à votre espace personnel.");
+        String token = getToken();
+        if (token != null) {
+            MaterialCardView profileCard = createCard();
+            LinearLayout profile = createColumn();
+            addText(profile, getPreferences().getString(KEY_NAME, "Utilisateur"), 20, color(R.color.text_main), true);
+            addText(profile, getPreferences().getString(KEY_EMAIL, ""), 14, color(R.color.text_muted), false);
+            profileCard.addView(profile);
+            page.addView(profileCard);
+            page.addView(createActionButton("Se déconnecter", v -> performLogout(token)));
+            return wrapPage(page);
+        }
+
+        MaterialCardView formCard = createCard();
+        LinearLayout form = createColumn();
+        formCard.addView(form);
+        page.addView(formCard);
+        addText(form, registerMode ? "Créer un compte" : "Connexion", 21, color(R.color.primary_blue), true);
+
+        EditText nameInput = null;
+        if (registerMode) {
+            nameInput = createInput("Nom complet", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+            form.addView(nameInput);
+        }
+        EditText emailInput = createInput("Adresse e-mail", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        EditText passwordInput = createInput("Mot de passe", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        form.addView(emailInput);
+        form.addView(passwordInput);
+        EditText confirmationInput = null;
+        if (registerMode) {
+            confirmationInput = createInput("Confirmer le mot de passe",
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            form.addView(confirmationInput);
+        }
+
+        TextView status = createStatus("");
+        status.setVisibility(View.GONE);
+        form.addView(status);
+        MaterialButton submit = createActionButton(registerMode ? "Créer mon compte" : "Se connecter", null);
+        form.addView(submit);
+        final EditText finalNameInput = nameInput;
+        final EditText finalConfirmationInput = confirmationInput;
+        final boolean creatingAccount = registerMode;
+        submit.setOnClickListener(v -> submitAuthentication(
+                creatingAccount, finalNameInput, emailInput, passwordInput, finalConfirmationInput, submit, status));
+
+        MaterialButton toggle = createActionButton(
+                registerMode ? "J'ai déjà un compte" : "Créer un compte", null);
+        toggle.setBackgroundTintList(ColorStateList.valueOf(color(R.color.bg_page)));
+        toggle.setTextColor(color(R.color.primary_blue));
+        form.addView(toggle);
+        toggle.setOnClickListener(v -> {
+            registerMode = !registerMode;
+            showTab(TAB_ACCOUNT);
+        });
+        return wrapPage(page);
+    }
+
+    private void loadStats(TextView studentCount, TextView filiereCount, TextView status) {
+        executor.execute(() -> {
+            try {
+                ApiResponse response = request("GET", API_BASE + "/stats", null, null);
+                JSONObject json = new JSONObject(response.body);
+                JSONObject data = json.optJSONObject("data");
+                mainHandler.post(() -> {
+                    if (activeTab != TAB_HOME) {
+                        return;
+                    }
+                    if (response.code >= 200 && response.code < 300 && data != null) {
+                        studentCount.setText(data.optString("etudiants", "0"));
+                        filiereCount.setText(data.optString("filieres", "0"));
+                    } else {
+                        status.setText(responseMessage(json, "Impossible de charger les statistiques."));
+                    }
+                });
+            } catch (Exception exception) {
+                mainHandler.post(() -> {
+                    if (activeTab == TAB_HOME) {
+                        status.setText("Statistiques indisponibles. Vérifiez votre connexion.");
+                    }
+                });
+            }
+        });
+    }
+
+    private void loadLatestStudents(String token, LinearLayout results, TextView status, ProgressBar loading) {
+        executor.execute(() -> {
+            try {
+                ApiResponse response = request("GET", API_BASE + "/etudiants?per_page=5&sort=latest", token, null);
+                JSONObject json = new JSONObject(response.body);
+                JSONArray data = json.optJSONArray("data");
+                mainHandler.post(() -> {
+                    if (activeTab != TAB_HOME) {
+                        return;
+                    }
+                    loading.setVisibility(View.GONE);
+                    results.removeAllViews();
+                    if (response.code == 401) {
+                        sessionExpired();
+                        status.setText("Votre session a expiré. Reconnectez-vous pour voir les étudiants.");
+                        return;
+                    }
+                    if (response.code < 200 || response.code >= 300 || data == null) {
+                        status.setText(responseMessage(json, "Impossible de charger les derniers étudiants."));
+                        return;
+                    }
+                    if (data.length() == 0) {
+                        status.setText("Aucun étudiant n'est encore enregistré.");
+                        return;
+                    }
+                    status.setVisibility(View.GONE);
+                    for (int i = 0; i < data.length(); i++) {
+                        JSONObject student = data.optJSONObject(i);
+                        if (student != null) {
+                            results.addView(createStudentCard(student, token));
+                        }
+                    }
+                });
+            } catch (Exception exception) {
+                mainHandler.post(() -> {
+                    if (activeTab == TAB_HOME) {
+                        loading.setVisibility(View.GONE);
+                        status.setText("Réseau indisponible. Vérifiez que le serveur Laravel est lancé.");
+                    }
+                });
+            }
+        });
+    }
+
+    private void loadSearchResults(
+            String query,
+            int page,
+            boolean append,
+            String token,
+            LinearLayout results,
+            TextView status,
+            ProgressBar loading,
+            MaterialButton loadMore
+    ) {
+        loading.setVisibility(View.VISIBLE);
+        status.setVisibility(View.GONE);
+        loadMore.setVisibility(View.GONE);
+        if (!append) {
+            results.removeAllViews();
+        }
+
+        executor.execute(() -> {
+            try {
+                String url = API_BASE + "/etudiants?q=" + URLEncoder.encode(query, "UTF-8")
+                        + "&per_page=20&page=" + page;
+                ApiResponse response = request("GET", url, token, null);
+                JSONObject json = new JSONObject(response.body);
+                JSONArray data = json.optJSONArray("data");
+                JSONObject meta = json.optJSONObject("meta");
+                mainHandler.post(() -> {
+                    if (activeTab != TAB_SEARCH) {
+                        return;
+                    }
+                    loading.setVisibility(View.GONE);
+                    if (response.code == 401) {
+                        sessionExpired();
+                        status.setText("Votre session a expiré. Ouvrez l'onglet Compte pour vous reconnecter.");
+                        status.setVisibility(View.VISIBLE);
+                        return;
+                    }
+                    if (response.code < 200 || response.code >= 300 || data == null) {
+                        status.setText(responseMessage(json, "Impossible de charger les résultats."));
+                        status.setVisibility(View.VISIBLE);
+                        return;
+                    }
+                    if (meta != null) {
+                        searchPage = meta.optInt("current_page", page);
+                        searchLastPage = meta.optInt("last_page", page);
+                    }
+                    if (data.length() == 0 && !append) {
+                        status.setText("Aucun étudiant trouvé. Essayez un autre nom ou matricule.");
+                        status.setVisibility(View.VISIBLE);
+                    } else {
+                        for (int i = 0; i < data.length(); i++) {
+                            JSONObject student = data.optJSONObject(i);
+                            if (student != null) {
+                                results.addView(createStudentCard(student, token));
+                            }
+                        }
+                        loadMore.setVisibility(searchPage < searchLastPage ? View.VISIBLE : View.GONE);
+                    }
+                });
+            } catch (Exception exception) {
+                mainHandler.post(() -> {
+                    if (activeTab == TAB_SEARCH) {
+                        loading.setVisibility(View.GONE);
+                        status.setText("Réseau indisponible. Vérifiez que le serveur Laravel est lancé.");
+                        status.setVisibility(View.VISIBLE);
+                    }
+                });
+            }
+        });
+    }
+
+    private void submitAuthentication(
+            boolean creatingAccount,
+            EditText nameInput,
+            EditText emailInput,
+            EditText passwordInput,
+            EditText confirmationInput,
+            MaterialButton submit,
+            TextView status
+    ) {
+        String name = nameInput == null ? "" : nameInput.getText().toString().trim();
+        String email = emailInput.getText().toString().trim();
+        String password = passwordInput.getText().toString();
+        String confirmation = confirmationInput == null ? "" : confirmationInput.getText().toString();
+
+        if (email.isEmpty() || password.isEmpty() || (creatingAccount && (name.isEmpty() || confirmation.isEmpty()))) {
+            showStatus(status, "Veuillez remplir tous les champs.");
+            return;
+        }
+        if (creatingAccount && !password.equals(confirmation)) {
+            showStatus(status, "La confirmation du mot de passe ne correspond pas.");
             return;
         }
 
-        btnLogin.setEnabled(false);
-
+        submit.setEnabled(false);
+        showStatus(status, "Connexion au serveur...");
         executor.execute(() -> {
             try {
                 JSONObject body = new JSONObject();
                 body.put("email", email);
                 body.put("password", password);
-
-                ApiResponse response = request("POST", API_BASE + "/login", null, body.toString());
+                if (creatingAccount) {
+                    body.put("name", name);
+                    body.put("password_confirmation", confirmation);
+                }
+                String endpoint = creatingAccount ? "/register" : "/login";
+                ApiResponse response = request("POST", API_BASE + endpoint, null, body.toString());
                 JSONObject json = new JSONObject(response.body);
-
                 mainHandler.post(() -> {
-                    btnLogin.setEnabled(true);
+                    submit.setEnabled(true);
                     if (response.code >= 200 && response.code < 300 && json.has("token")) {
-                        saveToken(json.optString("token"));
-                        etPassword.setText("");
-                        refreshScreen();
+                        saveSession(json);
+                        Toast.makeText(this, creatingAccount ? "Compte créé avec succès." : "Connexion réussie.",
+                                Toast.LENGTH_SHORT).show();
+                        showTab(TAB_ACCOUNT);
                     } else {
-                        tvLoginError.setText(json.optString("message", "Identifiants incorrects."));
-                        tvLoginError.setVisibility(View.VISIBLE);
+                        showStatus(status, responseMessage(json, "Impossible de vous connecter."));
                     }
                 });
-            } catch (Exception e) {
+            } catch (Exception exception) {
                 mainHandler.post(() -> {
-                    btnLogin.setEnabled(true);
-                    tvLoginError.setText("Impossible de contacter le serveur Laravel.");
-                    tvLoginError.setVisibility(View.VISIBLE);
+                    submit.setEnabled(true);
+                    showStatus(status, "Réseau indisponible. Vérifiez que le serveur Laravel est lancé.");
                 });
             }
         });
     }
 
-    private void loadStudents(String query) {
-        String token = getToken();
-        if (token == null) {
-            refreshScreen();
-            return;
-        }
-
-        tvStatus.setText("Chargement...");
-        tvStatus.setVisibility(View.VISIBLE);
-
+    private void performLogout(String token) {
+        clearSession();
+        showTab(TAB_ACCOUNT);
         executor.execute(() -> {
             try {
-                String url = API_BASE + "/etudiants";
-                if (!query.isEmpty()) {
-                    url += "?q=" + URLEncoder.encode(query, "UTF-8");
+                ApiResponse response = request("POST", API_BASE + "/logout", token, "{}");
+                if (response.code < 200 || response.code >= 300) {
+                    mainHandler.post(() -> Toast.makeText(this,
+                            "Déconnexion locale effectuée; le serveur n'a pas confirmé la révocation.",
+                            Toast.LENGTH_LONG).show());
                 }
-
-                ApiResponse response = request("GET", url, token, null);
-
-                if (response.code == 401) {
-                    mainHandler.post(() -> {
-                        clearToken();
-                        refreshScreen();
-                    });
-                    return;
-                }
-
-                JSONObject json = new JSONObject(response.body);
-                JSONArray data = json.optJSONArray("data");
-
-                List<Integer> newIds = new ArrayList<>();
-                List<String> newLabels = new ArrayList<>();
-
-                if (data != null) {
-                    for (int i = 0; i < data.length(); i++) {
-                        JSONObject item = data.getJSONObject(i);
-                        int id = item.getInt("id");
-                        String matricule = item.optString("matricule");
-                        String nom = item.optString("nom");
-                        String prenom = item.optString("prenom");
-                        JSONObject filiere = item.optJSONObject("filiere");
-                        String filiereNom = filiere != null ? filiere.optString("nom") : "";
-
-                        newIds.add(id);
-                        newLabels.add(nom + " " + prenom + "\n" + matricule + " • " + filiereNom);
-                    }
-                }
-
-                mainHandler.post(() -> {
-                    studentIds.clear();
-                    studentIds.addAll(newIds);
-                    studentLabels.clear();
-                    studentLabels.addAll(newLabels);
-                    adapter.notifyDataSetChanged();
-
-                    if (studentLabels.isEmpty()) {
-                        tvStatus.setText("Aucun étudiant trouvé.");
-                        tvStatus.setVisibility(View.VISIBLE);
-                    } else {
-                        tvStatus.setVisibility(View.GONE);
-                    }
-                });
-            } catch (Exception e) {
-                mainHandler.post(() -> {
-                    tvStatus.setText("Erreur de chargement depuis l'API.");
-                    tvStatus.setVisibility(View.VISIBLE);
-                });
+            } catch (Exception exception) {
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Déconnexion locale effectuée; serveur injoignable.",
+                        Toast.LENGTH_LONG).show());
             }
         });
     }
 
-    private void performLogout() {
-        String token = getToken();
-        clearToken();
-        refreshScreen();
+    private MaterialCardView createStudentCard(JSONObject student, String token) {
+        MaterialCardView card = createCard();
+        LinearLayout details = createColumn();
+        JSONObject filiere = student.optJSONObject("filiere");
+        String filiereName = filiere == null ? "Filière non renseignée" : clean(filiere.optString("nom"));
+        addText(details, clean(student.optString("nom")) + " " + clean(student.optString("prenom")),
+                17, color(R.color.text_main), true);
+        addText(details, "Matricule  " + clean(student.optString("matricule")), 13,
+                color(R.color.primary_blue), true);
+        addText(details, filiereName, 14, color(R.color.text_muted), false);
+        card.addView(details);
+        card.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, DetailActivity.class);
+            intent.putExtra("etudiant_id", student.optInt("id", -1));
+            intent.putExtra("token", token);
+            startActivity(intent);
+        });
+        return card;
+    }
 
-        if (token != null) {
-            executor.execute(() -> {
-                try {
-                    request("POST", API_BASE + "/logout", token, "{}");
-                } catch (Exception ignored) {
-                }
-            });
+    private MaterialCardView createFiliereCard(JSONObject filiere) {
+        MaterialCardView card = createCard();
+        LinearLayout details = createColumn();
+        addText(details, clean(filiere.optString("nom")), 18, color(R.color.text_main), true);
+        addText(details, clean(filiere.optString("code")), 13, color(R.color.primary_blue), true);
+        String description = clean(filiere.optString("description", ""));
+        if (!description.isEmpty()) {
+            addText(details, description, 14, color(R.color.text_muted), false);
         }
+        card.addView(details);
+        return card;
+    }
+
+    private View createStatCard(String label, TextView value) {
+        MaterialCardView card = createCard();
+        card.setCardElevation(dp(2));
+        LinearLayout content = createColumn();
+        addText(content, label, 13, color(R.color.text_muted), false);
+        value.setText("—");
+        value.setTextSize(27);
+        value.setTextColor(color(R.color.primary_blue));
+        value.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        valueParams.topMargin = dp(5);
+        content.addView(value, valueParams);
+        card.addView(content);
+        return card;
+    }
+
+    private void showLoginPrompt(LinearLayout page) {
+        MaterialCardView card = createCard();
+        LinearLayout prompt = createColumn();
+        addText(prompt, "Connectez-vous pour rechercher des étudiants.", 15,
+                color(R.color.text_muted), false);
+        prompt.addView(createActionButton("Aller à mon compte", v -> selectTab(TAB_ACCOUNT)));
+        card.addView(prompt);
+        page.addView(card);
+    }
+
+    private void addHeading(LinearLayout page, String title, String subtitle) {
+        addText(page, title, 26, color(R.color.primary_blue), true);
+        TextView description = addText(page, subtitle, 14, color(R.color.text_muted), false);
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) description.getLayoutParams();
+        params.bottomMargin = dp(18);
+        description.setLayoutParams(params);
+    }
+
+    private void addSectionTitle(LinearLayout page, String title) {
+        TextView section = addText(page, title, 19, color(R.color.text_main), true);
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) section.getLayoutParams();
+        params.topMargin = dp(22);
+        params.bottomMargin = dp(10);
+        section.setLayoutParams(params);
+    }
+
+    private LinearLayout createPage() {
+        LinearLayout page = createColumn();
+        page.setPadding(dp(20), dp(20), dp(20), dp(24));
+        return page;
+    }
+
+    private ScrollView wrapPage(LinearLayout page) {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.addView(page);
+        return scroll;
+    }
+
+    private LinearLayout createColumn() {
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        return column;
+    }
+
+    private MaterialCardView createCard() {
+        MaterialCardView card = new MaterialCardView(this);
+        card.setCardBackgroundColor(color(R.color.white));
+        card.setRadius(dp(18));
+        card.setStrokeWidth(dp(1));
+        card.setStrokeColor(color(R.color.border_color));
+        card.setCardElevation(dp(1));
+        card.setUseCompatPadding(true);
+        card.setContentPadding(dp(15), dp(14), dp(15), dp(14));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dp(10);
+        card.setLayoutParams(params);
+        return card;
+    }
+
+    private TextView addText(LinearLayout parent, String text, int size, int textColor, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(size);
+        view.setTextColor(textColor);
+        if (bold) {
+            view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dp(4);
+        parent.addView(view, params);
+        return view;
+    }
+
+    private TextView createStatus(String text) {
+        TextView status = new TextView(this);
+        status.setText(text);
+        status.setTextSize(14);
+        status.setTextColor(color(R.color.text_muted));
+        status.setPadding(0, dp(8), 0, dp(8));
+        return status;
+    }
+
+    private ProgressBar createProgressBar() {
+        ProgressBar progress = new ProgressBar(this);
+        progress.setIndeterminateTintList(ColorStateList.valueOf(color(R.color.primary_blue)));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(32), dp(32));
+        params.gravity = Gravity.CENTER_HORIZONTAL;
+        params.topMargin = dp(10);
+        params.bottomMargin = dp(10);
+        progress.setLayoutParams(params);
+        return progress;
+    }
+
+    private EditText createInput(String hint, int inputType) {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setHint(hint);
+        input.setInputType(inputType);
+        input.setTextColor(color(R.color.text_main));
+        input.setHintTextColor(color(R.color.text_muted));
+        input.setBackgroundTintList(ColorStateList.valueOf(color(R.color.border_color)));
+        input.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(54));
+        params.topMargin = dp(8);
+        input.setLayoutParams(params);
+        return input;
+    }
+
+    private MaterialButton createActionButton(String label, View.OnClickListener listener) {
+        MaterialButton button = new MaterialButton(this);
+        button.setText(label);
+        button.setTextColor(color(R.color.white));
+        button.setBackgroundTintList(ColorStateList.valueOf(color(R.color.primary_blue)));
+        button.setCornerRadius(dp(14));
+        button.setAllCaps(false);
+        button.setTextSize(14);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(48));
+        params.topMargin = dp(10);
+        button.setLayoutParams(params);
+        if (listener != null) {
+            button.setOnClickListener(listener);
+        }
+        return button;
+    }
+
+    private void showStatus(TextView status, String message) {
+        status.setText(message);
+        status.setVisibility(View.VISIBLE);
+    }
+
+    private void selectTab(int tab) {
+        bottomNavigation.setSelectedItemId(tab);
+    }
+
+    private SharedPreferences getPreferences() {
+        return getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+    }
+
+    private String getToken() {
+        String token = getPreferences().getString(KEY_TOKEN, null);
+        return token == null || token.isEmpty() ? null : token;
+    }
+
+    private void saveSession(JSONObject response) {
+        JSONObject user = response.optJSONObject("user");
+        getPreferences().edit()
+                .putString(KEY_TOKEN, response.optString("token"))
+                .putString(KEY_NAME, user == null ? "" : user.optString("name", ""))
+                .putString(KEY_EMAIL, user == null ? "" : user.optString("email", ""))
+                .apply();
+    }
+
+    private void clearSession() {
+        getPreferences().edit().remove(KEY_TOKEN).remove(KEY_NAME).remove(KEY_EMAIL).apply();
+    }
+
+    private void sessionExpired() {
+        clearSession();
+        Toast.makeText(this, "Votre session a expiré. Reconnectez-vous.", Toast.LENGTH_LONG).show();
+    }
+
+    private int color(int colorResource) {
+        return getResources().getColor(colorResource, getTheme());
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private static String clean(String value) {
+        return value == null || "null".equals(value) ? "" : value;
+    }
+
+    private static String responseMessage(JSONObject json, String fallback) {
+        String message = json.optString("message", "");
+        if (!message.isEmpty() && !"null".equals(message)
+                && !"The given data was invalid.".equals(message)) {
+            return message;
+        }
+        JSONObject errors = json.optJSONObject("errors");
+        if (errors != null) {
+            JSONArray fields = errors.names();
+            if (fields != null && fields.length() > 0) {
+                JSONArray messages = errors.optJSONArray(fields.optString(0));
+                if (messages != null && messages.length() > 0) {
+                    return messages.optString(0, fallback);
+                }
+            }
+        }
+        return fallback;
     }
 
     public static ApiResponse request(String method, String urlString, String token, String jsonBody) throws Exception {
-        URL url = new URL(urlString);
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        conn.setRequestMethod(method);
-        conn.setConnectTimeout(8000);
-        conn.setReadTimeout(8000);
-        conn.setRequestProperty("Accept", "application/json");
+        HttpURLConnection connection = (HttpURLConnection) new URL(urlString).openConnection();
+        try {
+            connection.setRequestMethod(method);
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(8000);
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Accept-Language", "fr");
 
-        if (token != null && !token.isEmpty()) {
-            conn.setRequestProperty("Authorization", "Bearer " + token);
-        }
-
-        if (jsonBody != null) {
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            conn.setDoOutput(true);
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+            if (token != null && !token.isEmpty()) {
+                connection.setRequestProperty("Authorization", "Bearer " + token);
             }
-        }
 
-        int code = conn.getResponseCode();
-        InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
-        StringBuilder sb = new StringBuilder();
-        if (is != null) {
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    sb.append(line);
+            if (jsonBody != null) {
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                connection.setDoOutput(true);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(jsonBody.getBytes(StandardCharsets.UTF_8));
                 }
             }
+
+            int code = connection.getResponseCode();
+            InputStream stream = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            StringBuilder responseBody = new StringBuilder();
+            if (stream != null) {
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        responseBody.append(line);
+                    }
+                }
+            }
+            return new ApiResponse(code, responseBody.toString());
+        } finally {
+            connection.disconnect();
         }
-        conn.disconnect();
-        return new ApiResponse(code, sb.toString());
     }
 
     public static class ApiResponse {
