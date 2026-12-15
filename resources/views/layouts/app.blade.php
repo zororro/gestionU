@@ -11,6 +11,12 @@
         <div class="navbar-container">
             <a href="{{ route('home') }}" class="navbar-brand">gestionU</a>
 
+            <label for="navbar-menu-toggle" class="navbar-menu-button" aria-label="Afficher le menu">
+                <span aria-hidden="true">☰</span>
+                <span>Menu</span>
+            </label>
+            <input id="navbar-menu-toggle" class="navbar-menu-toggle" type="checkbox" aria-label="Afficher le menu">
+
             <div class="navbar-links">
                 <a href="{{ route('home') }}" class="nav-link {{ request()->routeIs('home') ? 'active' : '' }}">
                     Accueil
@@ -22,7 +28,7 @@
                     Recherche
                 </a>
 
-                <form action="{{ route('etudiants.index') }}" method="GET" class="navbar-search">
+                <form action="{{ route('etudiants.index') }}" method="GET" class="navbar-search" role="search">
                     <input
                         type="text"
                         name="q"
@@ -43,7 +49,7 @@
                 @endguest
 
                 @auth
-                    <span class="nav-user">{{ auth()->user()->name }}</span>
+                    <span class="nav-user">Bonjour, {{ auth()->user()->name }}</span>
                     <form action="{{ route('logout') }}" method="POST" style="display: inline;">
                         @csrf
                         <button type="submit" class="btn-logout">Déconnexion</button>

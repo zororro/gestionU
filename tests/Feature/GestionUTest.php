@@ -29,14 +29,43 @@ class GestionUTest extends TestCase
         $homeResponse->assertSee('Inscription');
         $homeResponse->assertSee('Recherche');
         $homeResponse->assertSee('css/style.css');
+        $homeResponse->assertSee('Afficher le menu');
+        $homeResponse->assertSee('Chiffres clés');
 
         $filieresResponse = $this->get('/filieres');
         $filieresResponse->assertStatus(200);
         $filieresResponse->assertSee('Informatique');
+        $filieresResponse->assertSee('INFO');
+        $filieresResponse->assertSee('0 étudiant');
         $filieresResponse->assertSee('css/style.css');
 
-        $this->get('/filieres/' . $filiere->id)
+        $this->get('/filieres/'.$filiere->id)
             ->assertStatus(200)
+            ->assertSee('Informatique');
+    }
+
+    public function test_home_shows_recent_students_only_to_authenticated_users(): void
+    {
+        $user = User::factory()->create();
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        Etudiant::create([
+            'matricule' => 'ETU-001',
+            'nom' => 'Diallo',
+            'prenom' => 'Aminata',
+            'filiere_id' => $filiere->id,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('Aminata Diallo')
+            ->assertSee('1');
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('Étudiants récemment ajoutés')
+            ->assertSee('Aminata Diallo')
+            ->assertSee('ETU-001')
             ->assertSee('Informatique');
     }
 
@@ -101,7 +130,7 @@ class GestionUTest extends TestCase
         ]);
 
         $this->get('/etudiants')->assertRedirect('/connexion');
-        $this->get('/etudiants/' . $etudiant->id)->assertRedirect('/connexion');
+        $this->get('/etudiants/'.$etudiant->id)->assertRedirect('/connexion');
     }
 
     public function test_authenticated_user_can_search_students_and_view_details(): void
@@ -152,7 +181,7 @@ class GestionUTest extends TestCase
 
         // Détails d'un étudiant
         $this->actingAs($user)
-            ->get('/etudiants/' . $etu1->id)
+            ->get('/etudiants/'.$etu1->id)
             ->assertStatus(200)
             ->assertSee('ETU-2026-001')
             ->assertSee('Diallo')
