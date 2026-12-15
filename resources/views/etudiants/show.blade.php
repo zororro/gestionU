@@ -31,6 +31,7 @@
 
         <div class="actions-row">
             <a href="{{ route('etudiants.index') }}" class="btn btn-secondary">Retour à la liste</a>
+            <a href="{{ route('etudiants.edit', $etudiant) }}" class="btn btn-primary">Modifier</a>
         </div>
     </div>
 @endsection

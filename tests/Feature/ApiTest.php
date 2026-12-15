@@ -86,6 +86,77 @@ class ApiTest extends TestCase
             ->assertJsonPath('errors.per_page.0', 'Le nombre de résultats par page ne peut pas dépasser 100.');
     }
 
+    public function test_api_can_create_and_update_students_for_authenticated_users(): void
+    {
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $autreFiliere = Filiere::create(['code' => 'GEST', 'nom' => 'Gestion']);
+        $user = User::factory()->create();
+        $token = $user->createToken('test-token')->plainTextToken;
+
+        $this->postJson('/api/etudiants', [
+            'matricule' => 'ETU-API-001',
+            'nom' => 'Sow',
+            'prenom' => 'Mariama',
+            'filiere_id' => $filiere->id,
+        ])
+            ->assertUnauthorized();
+
+        $create = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/etudiants', [
+                'matricule' => 'ETU-API-001',
+                'nom' => 'Sow',
+                'prenom' => 'Mariama',
+                'filiere_id' => $filiere->id,
+            ]);
+
+        $create->assertCreated()
+            ->assertJsonPath('data.matricule', 'ETU-API-001')
+            ->assertJsonPath('data.filiere.code', 'INFO');
+
+        $etudiantId = $create->json('data.id');
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->putJson('/api/etudiants/'.$etudiantId, [
+                'matricule' => 'ETU-API-002',
+                'nom' => 'Sow',
+                'prenom' => 'Mariama',
+                'filiere_id' => $autreFiliere->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.matricule', 'ETU-API-002')
+            ->assertJsonPath('data.filiere.code', 'GEST');
+
+        $this->assertDatabaseHas('etudiants', [
+            'id' => $etudiantId,
+            'matricule' => 'ETU-API-002',
+            'filiere_id' => $autreFiliere->id,
+        ]);
+    }
+
+    public function test_api_rejects_duplicate_matricule_and_invalid_filiere(): void
+    {
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        Etudiant::create([
+            'matricule' => 'ETU-EXISTANT',
+            'nom' => 'Diallo',
+            'prenom' => 'Awa',
+            'filiere_id' => $filiere->id,
+        ]);
+        $user = User::factory()->create();
+        $token = $user->createToken('test-token')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/etudiants', [
+                'matricule' => 'ETU-EXISTANT',
+                'nom' => '',
+                'prenom' => '',
+                'filiere_id' => 99999,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['matricule', 'nom', 'prenom', 'filiere_id'])
+            ->assertJsonPath('errors.matricule.0', 'Ce matricule est déjà utilisé.')
+            ->assertJsonPath('errors.filiere_id.0', 'La filière sélectionnée est introuvable.');
+    }
+
     public function test_api_register_login_and_logout_flow(): void
     {
         $badRegister = $this->postJson('/api/register', [

@@ -28,5 +28,7 @@ Route::post('/login', [AuthApiController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthApiController::class, 'logout']);
     Route::get('/etudiants', [EtudiantApiController::class, 'index']);
+    Route::post('/etudiants', [EtudiantApiController::class, 'store']);
     Route::get('/etudiants/{id}', [EtudiantApiController::class, 'show']);
+    Route::put('/etudiants/{id}', [EtudiantApiController::class, 'update']);
 });

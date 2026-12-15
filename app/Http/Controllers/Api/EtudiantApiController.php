@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreEtudiantRequest;
+use App\Http\Requests\UpdateEtudiantRequest;
 use App\Http\Resources\EtudiantResource;
 use App\Models\Etudiant;
 use Illuminate\Http\JsonResponse;
@@ -73,5 +75,34 @@ class EtudiantApiController extends Controller
         }
 
         return new EtudiantResource($etudiant);
+    }
+
+    public function store(StoreEtudiantRequest $request): JsonResponse
+    {
+        $etudiant = Etudiant::create($request->validated());
+        $etudiant->load('filiere');
+
+        return (new EtudiantResource($etudiant))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function update(UpdateEtudiantRequest $request, string $id): JsonResponse
+    {
+        if (! ctype_digit($id)) {
+            return response()->json(['message' => 'Étudiant introuvable.'], 404);
+        }
+
+        $etudiant = Etudiant::with('filiere')->find($id);
+        if (! $etudiant) {
+            return response()->json(['message' => 'Étudiant introuvable.'], 404);
+        }
+
+        $etudiant->update($request->validated());
+        $etudiant->load('filiere');
+
+        return (new EtudiantResource($etudiant))
+            ->response()
+            ->setStatusCode(200);
     }
 }

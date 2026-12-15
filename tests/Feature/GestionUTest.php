@@ -189,6 +189,84 @@ class GestionUTest extends TestCase
             ->assertSee('Informatique');
     }
 
+    public function test_authenticated_user_can_create_and_modify_a_student(): void
+    {
+        $user = User::factory()->create();
+        $info = Filiere::create([
+            'code' => 'INFO',
+            'nom' => 'Informatique',
+            'description' => 'Génie logiciel',
+        ]);
+        $gest = Filiere::create([
+            'code' => 'GEST',
+            'nom' => 'Gestion',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/etudiants/create')
+            ->assertOk()
+            ->assertSee('Ajouter un étudiant');
+
+        $this->actingAs($user)
+            ->post('/etudiants', [
+                'matricule' => 'ETU-NOUVEAU',
+                'nom' => 'Sow',
+                'prenom' => 'Mariama',
+                'filiere_id' => $info->id,
+            ])
+            ->assertRedirect();
+
+        $etudiant = Etudiant::where('matricule', 'ETU-NOUVEAU')->firstOrFail();
+        $this->assertSame('Sow', $etudiant->nom);
+
+        $this->actingAs($user)
+            ->get('/etudiants/'.$etudiant->id.'/edit')
+            ->assertOk()
+            ->assertSee('Modifier un étudiant')
+            ->assertSee('ETU-NOUVEAU');
+
+        $this->actingAs($user)
+            ->put('/etudiants/'.$etudiant->id, [
+                'matricule' => 'ETU-MODIFIE',
+                'nom' => 'Sow',
+                'prenom' => 'Mariama',
+                'filiere_id' => $gest->id,
+            ])
+            ->assertRedirect('/etudiants/'.$etudiant->id);
+
+        $etudiant->refresh();
+        $this->assertSame('ETU-MODIFIE', $etudiant->matricule);
+        $this->assertSame($gest->id, $etudiant->filiere_id);
+    }
+
+    public function test_student_creation_rejects_duplicate_matricule_and_missing_filiere(): void
+    {
+        $user = User::factory()->create();
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        Etudiant::create([
+            'matricule' => 'ETU-EXISTANT',
+            'nom' => 'Diallo',
+            'prenom' => 'Awa',
+            'filiere_id' => $filiere->id,
+        ]);
+
+        $this->actingAs($user)
+            ->from('/etudiants/create')
+            ->post('/etudiants', [
+                'matricule' => 'ETU-EXISTANT',
+                'nom' => '',
+                'prenom' => '',
+                'filiere_id' => 99999,
+            ])
+            ->assertRedirect('/etudiants/create')
+            ->assertSessionHasErrors([
+                'matricule',
+                'nom',
+                'prenom',
+                'filiere_id',
+            ]);
+    }
+
     public function test_seeders_run_without_duplicates(): void
     {
         $this->seed(DatabaseSeeder::class);

@@ -26,6 +26,5 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
-    Route::get('/etudiants', [EtudiantController::class, 'index'])->name('etudiants.index');
-    Route::get('/etudiants/{etudiant}', [EtudiantController::class, 'show'])->name('etudiants.show');
+    Route::resource('etudiants', EtudiantController::class)->except(['destroy']);
 });

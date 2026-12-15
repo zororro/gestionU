@@ -1,0 +1,71 @@
+<div class="form-group">
+    <label for="matricule">Matricule</label>
+    <input
+        type="text"
+        id="matricule"
+        name="matricule"
+        value="{{ old('matricule', $etudiant->matricule ?? '') }}"
+        class="form-control"
+        maxlength="50"
+        required
+        autofocus
+    >
+    @error('matricule')
+        <div class="field-error">{{ $message }}</div>
+    @enderror
+</div>
+
+<div class="form-group">
+    <label for="nom">Nom</label>
+    <input
+        type="text"
+        id="nom"
+        name="nom"
+        value="{{ old('nom', $etudiant->nom ?? '') }}"
+        class="form-control"
+        maxlength="100"
+        required
+    >
+    @error('nom')
+        <div class="field-error">{{ $message }}</div>
+    @enderror
+</div>
+
+<div class="form-group">
+    <label for="prenom">Prénom</label>
+    <input
+        type="text"
+        id="prenom"
+        name="prenom"
+        value="{{ old('prenom', $etudiant->prenom ?? '') }}"
+        class="form-control"
+        maxlength="100"
+        required
+    >
+    @error('prenom')
+        <div class="field-error">{{ $message }}</div>
+    @enderror
+</div>
+
+<div class="form-group">
+    <label for="filiere_id">Filière</label>
+    <select
+        id="filiere_id"
+        name="filiere_id"
+        class="form-control"
+        required
+    >
+        <option value="">Choisir une filière</option>
+        @foreach ($filieres as $filiere)
+            <option
+                value="{{ $filiere->id }}"
+                @selected((string) old('filiere_id', $etudiant->filiere_id ?? '') === (string) $filiere->id)
+            >
+                {{ $filiere->nom }} ({{ $filiere->code }})
+            </option>
+        @endforeach
+    </select>
+    @error('filiere_id')
+        <div class="field-error">{{ $message }}</div>
+    @enderror
+</div>

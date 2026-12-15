@@ -7,6 +7,10 @@
         <h1>Liste des étudiants</h1>
         <p>Recherchez un étudiant par son nom, son prénom ou son matricule.</p>
 
+        <div class="actions-row">
+            <a href="{{ route('etudiants.create') }}" class="btn btn-primary">Ajouter un étudiant</a>
+        </div>
+
         <form action="{{ route('etudiants.index') }}" method="GET" class="search-bar">
             <input
                 type="text"
