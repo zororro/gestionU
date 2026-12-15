@@ -9,7 +9,7 @@ class Etudiant extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['matricule', 'nom', 'prenom', 'filiere_id'];
+    protected $fillable = ['matricule', 'nom', 'prenom', 'filiere_id', 'photo'];
 
     public function filiere()
     {
