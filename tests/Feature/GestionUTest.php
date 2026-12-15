@@ -7,7 +7,9 @@ use App\Models\Filiere;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class GestionUTest extends TestCase
@@ -265,6 +267,38 @@ class GestionUTest extends TestCase
                 'prenom',
                 'filiere_id',
             ]);
+    }
+
+    public function test_authenticated_user_can_upload_and_replace_a_student_photo(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $etudiant = Etudiant::create([
+            'matricule' => 'ETU-WEB-PHOTO',
+            'nom' => 'Diallo',
+            'prenom' => 'Awa',
+            'filiere_id' => $filiere->id,
+        ]);
+
+        $this->actingAs($user)
+            ->post('/etudiants/'.$etudiant->id.'/photo', [
+                'photo' => UploadedFile::fake()->createWithContent(
+                    'identite.png',
+                    base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+                )->mimeType('image/png'),
+            ])
+            ->assertRedirect('/etudiants/'.$etudiant->id)
+            ->assertSessionHas('success', 'Photo envoyée avec succès.');
+
+        $etudiant->refresh();
+        $this->assertNotNull($etudiant->photo);
+        Storage::disk('public')->assertExists($etudiant->photo);
+
+        $this->actingAs($user)
+            ->get('/etudiants/'.$etudiant->id)
+            ->assertOk()
+            ->assertSee('storage/'.$etudiant->photo, false);
     }
 
     public function test_seeders_run_without_duplicates(): void

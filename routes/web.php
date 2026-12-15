@@ -26,5 +26,7 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/deconnexion', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/etudiants/{etudiant}/photo', [EtudiantController::class, 'uploadPhoto'])
+        ->name('etudiants.photo');
     Route::resource('etudiants', EtudiantController::class)->except(['destroy']);
 });

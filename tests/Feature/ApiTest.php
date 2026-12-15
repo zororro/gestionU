@@ -6,7 +6,9 @@ use App\Models\Etudiant;
 use App\Models\Filiere;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ApiTest extends TestCase
@@ -155,6 +157,83 @@ class ApiTest extends TestCase
             ->assertJsonValidationErrors(['matricule', 'nom', 'prenom', 'filiere_id'])
             ->assertJsonPath('errors.matricule.0', 'Ce matricule est déjà utilisé.')
             ->assertJsonPath('errors.filiere_id.0', 'La filière sélectionnée est introuvable.');
+    }
+
+    public function test_api_upload_photo_requires_image_and_returns_photo_url(): void
+    {
+        config(['app.url' => 'http://10.0.2.2:8000']);
+        Storage::fake('public');
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        $etudiant = Etudiant::create([
+            'matricule' => 'ETU-PHOTO',
+            'nom' => 'Diallo',
+            'prenom' => 'Awa',
+            'filiere_id' => $filiere->id,
+        ]);
+        $user = User::factory()->create();
+        $token = $user->createToken('test-token')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/etudiants/'.$etudiant->id.'/photo', [])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['photo'])
+            ->assertJsonPath('errors.photo.0', 'La photo est obligatoire.');
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+            ->withHeader('Host', '10.0.2.2:8000')
+            ->withServerVariables([
+                'HTTP_HOST' => '10.0.2.2:8000',
+                'SERVER_NAME' => '10.0.2.2',
+                'SERVER_PORT' => '8000',
+            ])
+            ->post('/api/etudiants/'.$etudiant->id.'/photo', [
+                'photo' => UploadedFile::fake()->createWithContent(
+                    'identite.png',
+                    base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+                )->mimeType('image/png'),
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('message', 'Photo envoyée avec succès.')
+            ->assertJsonStructure(['data' => ['photo_url']]);
+
+        $etudiant->refresh();
+        $this->assertNotNull($etudiant->photo);
+        Storage::disk('public')->assertExists($etudiant->photo);
+        $this->assertStringStartsWith(
+            'http://10.0.2.2:8000/storage/photos/',
+            $response->json('data.photo_url')
+        );
+    }
+
+    public function test_api_photo_upload_replaces_and_deletes_previous_photo(): void
+    {
+        Storage::fake('public');
+        $filiere = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique']);
+        Storage::disk('public')->put('photos/ancienne.jpg', 'ancienne-image');
+        $etudiant = Etudiant::create([
+            'matricule' => 'ETU-PHOTO-OLD',
+            'nom' => 'Keita',
+            'prenom' => 'Ibrahim',
+            'filiere_id' => $filiere->id,
+            'photo' => 'photos/ancienne.jpg',
+        ]);
+        $user = User::factory()->create();
+        $token = $user->createToken('test-token')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->post('/api/etudiants/'.$etudiant->id.'/photo', [
+                'photo' => UploadedFile::fake()->createWithContent(
+                    'nouvelle.png',
+                    base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+                )->mimeType('image/png'),
+            ])
+            ->assertOk();
+
+        Storage::disk('public')->assertMissing('photos/ancienne.jpg');
+        $etudiant->refresh();
+        Storage::disk('public')->assertExists($etudiant->photo);
+        $this->assertNotSame('photos/ancienne.jpg', $etudiant->photo);
     }
 
     public function test_api_register_login_and_logout_flow(): void

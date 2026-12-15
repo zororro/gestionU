@@ -10,6 +10,7 @@ use App\Models\Etudiant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
 
 class EtudiantApiController extends Controller
 {
@@ -102,6 +103,42 @@ class EtudiantApiController extends Controller
         $etudiant->load('filiere');
 
         return (new EtudiantResource($etudiant))
+            ->response()
+            ->setStatusCode(200);
+    }
+
+    public function uploadPhoto(Request $request, string $id): JsonResponse
+    {
+        if (! ctype_digit($id)) {
+            return response()->json(['message' => 'Étudiant introuvable.'], 404);
+        }
+
+        $validated = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ], [
+            'photo.required' => 'La photo est obligatoire.',
+            'photo.image' => 'Le fichier envoyé doit être une image.',
+            'photo.mimes' => 'La photo doit être au format JPG, JPEG ou PNG.',
+            'photo.max' => 'La photo ne doit pas dépasser 2 Mo.',
+        ]);
+
+        $etudiant = Etudiant::find($id);
+        if (! $etudiant) {
+            return response()->json(['message' => 'Étudiant introuvable.'], 404);
+        }
+
+        $oldPhoto = $etudiant->photo;
+        $path = $validated['photo']->store('photos', 'public');
+        $etudiant->update(['photo' => $path]);
+
+        if ($oldPhoto && $oldPhoto !== $path) {
+            Storage::disk('public')->delete($oldPhoto);
+        }
+
+        $etudiant->load('filiere');
+
+        return (new EtudiantResource($etudiant))
+            ->additional(['message' => 'Photo envoyée avec succès.'])
             ->response()
             ->setStatusCode(200);
     }

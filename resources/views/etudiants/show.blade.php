@@ -6,6 +6,22 @@
     <div class="card">
         <h1>Détails de l'étudiant</h1>
 
+        <div class="student-profile-photo-wrap">
+            @if ($etudiant->photo)
+                <img
+                    class="student-profile-photo"
+                    src="{{ asset('storage/'.$etudiant->photo) }}"
+                    alt="Photo de {{ $etudiant->prenom }} {{ $etudiant->nom }}"
+                >
+            @else
+                <img
+                    class="student-profile-photo"
+                    src="{{ asset('images/default-avatar.svg') }}"
+                    alt="Photo non renseignée"
+                >
+            @endif
+        </div>
+
         <div class="detail-list">
             <div class="detail-label">Matricule</div>
             <div class="detail-value"><span class="badge">{{ $etudiant->matricule }}</span></div>
@@ -33,5 +49,15 @@
             <a href="{{ route('etudiants.index') }}" class="btn btn-secondary">Retour à la liste</a>
             <a href="{{ route('etudiants.edit', $etudiant) }}" class="btn btn-primary">Modifier</a>
         </div>
+
+        <form action="{{ route('etudiants.photo', $etudiant) }}" method="POST" enctype="multipart/form-data" class="photo-form">
+            @csrf
+            <h2>Photo d’identité</h2>
+            <input type="file" name="photo" accept="image/jpeg,image/png" class="form-control" required>
+            @error('photo')
+                <div class="field-error">{{ $message }}</div>
+            @enderror
+            <button type="submit" class="btn btn-primary">Envoyer la photo</button>
+        </form>
     </div>
 @endsection

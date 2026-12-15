@@ -9,6 +9,7 @@ use App\Models\Filiere;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class EtudiantController extends Controller
 {
@@ -76,5 +77,29 @@ class EtudiantController extends Controller
         return redirect()
             ->route('etudiants.show', $etudiant)
             ->with('success', 'Étudiant modifié avec succès.');
+    }
+
+    public function uploadPhoto(Request $request, Etudiant $etudiant): RedirectResponse
+    {
+        $validated = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ], [
+            'photo.required' => 'La photo est obligatoire.',
+            'photo.image' => 'Le fichier envoyé doit être une image.',
+            'photo.mimes' => 'La photo doit être au format JPG, JPEG ou PNG.',
+            'photo.max' => 'La photo ne doit pas dépasser 2 Mo.',
+        ]);
+
+        $oldPhoto = $etudiant->photo;
+        $path = $validated['photo']->store('photos', 'public');
+        $etudiant->update(['photo' => $path]);
+
+        if ($oldPhoto && $oldPhoto !== $path) {
+            Storage::disk('public')->delete($oldPhoto);
+        }
+
+        return redirect()
+            ->route('etudiants.show', $etudiant)
+            ->with('success', 'Photo envoyée avec succès.');
     }
 }

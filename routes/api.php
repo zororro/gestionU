@@ -31,4 +31,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/etudiants', [EtudiantApiController::class, 'store']);
     Route::get('/etudiants/{id}', [EtudiantApiController::class, 'show']);
     Route::put('/etudiants/{id}', [EtudiantApiController::class, 'update']);
+    Route::post('/etudiants/{id}/photo', [EtudiantApiController::class, 'uploadPhoto']);
 });
