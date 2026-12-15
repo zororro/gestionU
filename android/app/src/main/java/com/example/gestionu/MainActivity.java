@@ -1,5 +1,7 @@
 package com.example.gestionu;
 
+import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -13,11 +15,13 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.animation.AlphaAnimation;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -39,6 +43,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -168,6 +174,12 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout page = createPage();
         addHeading(page, "Recherche", "Cherchez un étudiant par nom, prénom ou matricule.");
 
+        String token = getToken();
+        if (token != null) {
+            page.addView(createActionButton("Ajouter un étudiant",
+                    v -> showStudentEditor(this, token, null, () -> showTab(TAB_SEARCH))));
+        }
+
         LinearLayout searchRow = new LinearLayout(this);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
         EditText searchInput = createInput("Nom, prénom ou matricule", InputType.TYPE_CLASS_TEXT);
@@ -194,7 +206,6 @@ public class MainActivity extends AppCompatActivity {
         loadMore.setVisibility(View.GONE);
         page.addView(loadMore);
 
-        String token = getToken();
         if (token == null) {
             showLoginPrompt(page);
             searchRow.setVisibility(View.GONE);
@@ -765,6 +776,173 @@ public class MainActivity extends AppCompatActivity {
 
     private static String clean(String value) {
         return value == null || "null".equals(value) ? "" : value;
+    }
+
+    public static void showStudentEditor(
+            Context context,
+            String token,
+            JSONObject existingStudent,
+            Runnable onSaved
+    ) {
+        ExecutorService editorExecutor = Executors.newSingleThreadExecutor();
+        Handler editorHandler = new Handler(Looper.getMainLooper());
+
+        editorExecutor.execute(() -> {
+            try {
+                ApiResponse response = request("GET", API_BASE + "/filieres", null, null);
+                JSONObject filieresJson = new JSONObject(response.body);
+                JSONArray filieres = filieresJson.optJSONArray("data");
+
+                if (response.code < 200 || response.code >= 300 || filieres == null) {
+                    editorHandler.post(() -> Toast.makeText(context,
+                            responseMessage(filieresJson, "Impossible de charger les filières."),
+                            Toast.LENGTH_LONG).show());
+                    editorExecutor.shutdown();
+                    return;
+                }
+
+                List<String> labels = new ArrayList<>();
+                List<Integer> ids = new ArrayList<>();
+                for (int i = 0; i < filieres.length(); i++) {
+                    JSONObject filiere = filieres.optJSONObject(i);
+                    if (filiere != null) {
+                        ids.add(filiere.optInt("id", -1));
+                        labels.add(clean(filiere.optString("nom")) + " (" +
+                                clean(filiere.optString("code")) + ")");
+                    }
+                }
+
+                if (labels.isEmpty()) {
+                    editorHandler.post(() -> Toast.makeText(context,
+                            "Aucune filière disponible.", Toast.LENGTH_LONG).show());
+                    editorExecutor.shutdown();
+                    return;
+                }
+
+                editorHandler.post(() -> {
+                    LinearLayout form = new LinearLayout(context);
+                    form.setOrientation(LinearLayout.VERTICAL);
+                    int padding = (int) (context.getResources().getDisplayMetrics().density * 18 + 0.5f);
+                    form.setPadding(padding, padding / 2, padding, 0);
+
+                    EditText matriculeInput = new EditText(context);
+                    matriculeInput.setHint("Matricule");
+                    matriculeInput.setText(existingStudent == null ? "" :
+                            clean(existingStudent.optString("matricule")));
+
+                    EditText nomInput = new EditText(context);
+                    nomInput.setHint("Nom");
+                    nomInput.setText(existingStudent == null ? "" :
+                            clean(existingStudent.optString("nom")));
+
+                    EditText prenomInput = new EditText(context);
+                    prenomInput.setHint("Prénom");
+                    prenomInput.setText(existingStudent == null ? "" :
+                            clean(existingStudent.optString("prenom")));
+
+                    Spinner filiereSpinner = new Spinner(context);
+                    ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                            context, android.R.layout.simple_spinner_dropdown_item, labels);
+                    filiereSpinner.setAdapter(adapter);
+
+                    int selectedFiliereId = -1;
+                    if (existingStudent != null) {
+                        JSONObject filiere = existingStudent.optJSONObject("filiere");
+                        if (filiere != null) {
+                            selectedFiliereId = filiere.optInt("id", -1);
+                        }
+                    }
+                    int selectedIndex = ids.indexOf(selectedFiliereId);
+                    if (selectedIndex >= 0) {
+                        filiereSpinner.setSelection(selectedIndex);
+                    }
+
+                    form.addView(matriculeInput);
+                    form.addView(nomInput);
+                    form.addView(prenomInput);
+                    form.addView(filiereSpinner);
+
+                    boolean editing = existingStudent != null;
+                    String title = editing ? "Modifier l’étudiant" : "Ajouter un étudiant";
+                    AlertDialog dialog = new AlertDialog.Builder(context)
+                            .setTitle(title)
+                            .setView(form)
+                            .setNegativeButton("Annuler", null)
+                            .setPositiveButton(editing ? "Enregistrer" : "Ajouter", null)
+                            .create();
+
+                    dialog.setOnShowListener(shownDialog -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                            .setOnClickListener(button -> {
+                                String matricule = matriculeInput.getText().toString().trim();
+                                String nom = nomInput.getText().toString().trim();
+                                String prenom = prenomInput.getText().toString().trim();
+                                int selectedPosition = filiereSpinner.getSelectedItemPosition();
+
+                                if (matricule.isEmpty() || nom.isEmpty() || prenom.isEmpty()
+                                        || selectedPosition < 0 || selectedPosition >= ids.size()) {
+                                    Toast.makeText(context,
+                                            "Veuillez remplir tous les champs.",
+                                            Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+
+                                button.setEnabled(false);
+                                editorExecutor.execute(() -> {
+                                    try {
+                                        JSONObject body = new JSONObject();
+                                        body.put("matricule", matricule);
+                                        body.put("nom", nom);
+                                        body.put("prenom", prenom);
+                                        body.put("filiere_id", ids.get(selectedPosition));
+
+                                        String url = API_BASE + "/etudiants";
+                                        String method = "POST";
+                                        if (editing) {
+                                            method = "PUT";
+                                            url += "/" + existingStudent.optInt("id", -1);
+                                        }
+
+                                        ApiResponse saveResponse = request(method, url, token, body.toString());
+                                        JSONObject saveJson = new JSONObject(saveResponse.body);
+                                        editorHandler.post(() -> {
+                                            if (saveResponse.code >= 200 && saveResponse.code < 300) {
+                                                dialog.dismiss();
+                                                Toast.makeText(context,
+                                                        editing ? "Étudiant modifié avec succès." :
+                                                                "Étudiant ajouté avec succès.",
+                                                        Toast.LENGTH_SHORT).show();
+                                                if (onSaved != null) {
+                                                    onSaved.run();
+                                                }
+                                            } else {
+                                                button.setEnabled(true);
+                                                Toast.makeText(context,
+                                                        responseMessage(saveJson,
+                                                                "Impossible d’enregistrer l’étudiant."),
+                                                        Toast.LENGTH_LONG).show();
+                                            }
+                                        });
+                                    } catch (Exception exception) {
+                                        editorHandler.post(() -> {
+                                            button.setEnabled(true);
+                                            Toast.makeText(context,
+                                                    "Réseau indisponible. Vérifiez que le serveur Laravel est lancé.",
+                                                    Toast.LENGTH_LONG).show();
+                                        });
+                                    }
+                                });
+                            }));
+
+                    dialog.setOnDismissListener(dismissed -> editorExecutor.shutdown());
+                    dialog.show();
+                });
+            } catch (Exception exception) {
+                editorHandler.post(() -> Toast.makeText(context,
+                        "Réseau indisponible. Vérifiez que le serveur Laravel est lancé.",
+                        Toast.LENGTH_LONG).show());
+                editorExecutor.shutdown();
+            }
+        });
     }
 
     private static String responseMessage(JSONObject json, String fallback) {

@@ -19,6 +19,7 @@ public class DetailActivity extends AppCompatActivity {
     private TextView tvDetailPrenom;
     private TextView tvDetailFiliere;
     private TextView tvDetailError;
+    private JSONObject currentStudent;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -37,9 +38,20 @@ public class DetailActivity extends AppCompatActivity {
 
         Button btnBack = findViewById(R.id.btnBack);
         btnBack.setOnClickListener(v -> finish());
-
         int etudiantId = getIntent().getIntExtra("etudiant_id", -1);
         String token = getIntent().getStringExtra("token");
+
+        Button btnEdit = findViewById(R.id.btnEdit);
+        btnEdit.setOnClickListener(v -> {
+            if (currentStudent != null) {
+                MainActivity.showStudentEditor(
+                        DetailActivity.this,
+                        token,
+                        currentStudent,
+                        this::finish
+                );
+            }
+        });
 
         if (etudiantId <= 0 || token == null) {
             tvDetailError.setText("Informations de l'étudiant manquantes.");
@@ -73,6 +85,7 @@ public class DetailActivity extends AppCompatActivity {
 
                 mainHandler.post(() -> {
                     if (response.code >= 200 && response.code < 300 && data != null) {
+                        currentStudent = data;
                         tvDetailId.setText("Identifiant : " + data.optString("id"));
                         tvDetailMatricule.setText("Matricule : " + data.optString("matricule"));
                         tvDetailNom.setText("Nom : " + data.optString("nom"));
