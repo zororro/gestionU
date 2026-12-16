@@ -30,6 +30,9 @@ class EtudiantResource extends JsonResource
             'matricule' => $this->matricule,
             'nom' => $this->nom,
             'prenom' => $this->prenom,
+            'email' => $this->email,
+            'telephone' => $this->telephone,
+            'date_naissance' => $this->date_naissance?->format('Y-m-d'),
             'filiere_id' => $this->filiere_id,
             'photo_url' => $this->photo
                 ? $scheme.'://'.$host.'/storage/'.ltrim($this->photo, '/')

@@ -10,12 +10,13 @@ use App\Models\Etudiant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 
 class EtudiantApiController extends Controller
 {
     /**
-     * Renvoie la liste des étudiants (avec recherche ?q= par nom, prénom ou matricule).
+     * Renvoie la liste des étudiants (avec recherche ?q= par nom, prénom, matricule ou e-mail).
      */
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -43,7 +44,8 @@ class EtudiantApiController extends Controller
                 $query->where(function ($subQuery) use ($q) {
                     $subQuery->where('nom', 'like', "%{$q}%")
                         ->orWhere('prenom', 'like', "%{$q}%")
-                        ->orWhere('matricule', 'like', "%{$q}%");
+                        ->orWhere('matricule', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%");
                 });
             })
             ->when(
@@ -61,13 +63,7 @@ class EtudiantApiController extends Controller
      */
     public function show(string $id): JsonResponse|EtudiantResource
     {
-        if (! ctype_digit($id)) {
-            return response()->json([
-                'message' => 'Étudiant introuvable.',
-            ], 404);
-        }
-
-        $etudiant = Etudiant::with('filiere')->find($id);
+        $etudiant = $this->findNumericRecord(Etudiant::class, $id, ['filiere']);
 
         if (! $etudiant) {
             return response()->json([
@@ -78,6 +74,9 @@ class EtudiantApiController extends Controller
         return new EtudiantResource($etudiant);
     }
 
+    /**
+     * Crée un nouvel étudiant.
+     */
     public function store(StoreEtudiantRequest $request): JsonResponse
     {
         $etudiant = Etudiant::create($request->validated());
@@ -88,13 +87,13 @@ class EtudiantApiController extends Controller
             ->setStatusCode(201);
     }
 
+    /**
+     * Met à jour un étudiant existant.
+     */
     public function update(UpdateEtudiantRequest $request, string $id): JsonResponse
     {
-        if (! ctype_digit($id)) {
-            return response()->json(['message' => 'Étudiant introuvable.'], 404);
-        }
+        $etudiant = $this->findNumericRecord(Etudiant::class, $id, ['filiere']);
 
-        $etudiant = Etudiant::with('filiere')->find($id);
         if (! $etudiant) {
             return response()->json(['message' => 'Étudiant introuvable.'], 404);
         }
@@ -107,6 +106,29 @@ class EtudiantApiController extends Controller
             ->setStatusCode(200);
     }
 
+    /**
+     * Supprime un étudiant et sa photo éventuelle.
+     */
+    public function destroy(string $id): JsonResponse|Response
+    {
+        $etudiant = $this->findNumericRecord(Etudiant::class, $id);
+
+        if (! $etudiant) {
+            return response()->json(['message' => 'Étudiant introuvable.'], 404);
+        }
+
+        if ($etudiant->photo) {
+            Storage::disk('public')->delete($etudiant->photo);
+        }
+
+        $etudiant->delete();
+
+        return response()->noContent();
+    }
+
+    /**
+     * Envoie ou remplace la photo d'un étudiant.
+     */
     public function uploadPhoto(Request $request, string $id): JsonResponse
     {
         if (! ctype_digit($id)) {
@@ -122,7 +144,7 @@ class EtudiantApiController extends Controller
             'photo.max' => 'La photo ne doit pas dépasser 2 Mo.',
         ]);
 
-        $etudiant = Etudiant::find($id);
+        $etudiant = Etudiant::find((int) $id);
         if (! $etudiant) {
             return response()->json(['message' => 'Étudiant introuvable.'], 404);
         }
