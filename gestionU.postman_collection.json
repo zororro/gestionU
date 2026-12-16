@@ -1,0 +1,400 @@
+{
+  "info": {
+    "name": "GestionU - API REST Universitaire",
+    "description": "Collection Postman pour tester l'API REST Laravel 13 + Sanctum du projet gestionU (Filières, Étudiants, Enseignants, Cours).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Général & Authentification",
+      "item": [
+        {
+          "name": "Accueil API",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}"
+          }
+        },
+        {
+          "name": "Statistiques",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/stats"
+          }
+        },
+        {
+          "name": "Inscription (Register)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) { pm.collectionVariables.set('token', data.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Étudiant Postman\",\n  \"email\": \"postman@gestionu.edu\",\n  \"password\": \"secret123\",\n  \"password_confirmation\": \"secret123\"\n}"
+            },
+            "url": "{{base_url}}/register"
+          }
+        },
+        {
+          "name": "Connexion (Login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) { pm.collectionVariables.set('token', data.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password\"\n}"
+            },
+            "url": "{{base_url}}/login"
+          }
+        },
+        {
+          "name": "Déconnexion (Logout)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Filières",
+      "item": [
+        {
+          "name": "Liste des filières",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/filieres"
+          }
+        },
+        {
+          "name": "Détails d'une filière",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/filieres/1"
+          }
+        },
+        {
+          "name": "Créer une filière",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"MATH\",\n  \"nom\": \"Mathématiques Appliquées\",\n  \"description\": \"Analyse, algèbre et statistiques\"\n}"
+            },
+            "url": "{{base_url}}/filieres"
+          }
+        },
+        {
+          "name": "Modifier une filière",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"MATH\",\n  \"nom\": \"Mathématiques et Modélisation\",\n  \"description\": \"Statistiques avancées\"\n}"
+            },
+            "url": "{{base_url}}/filieres/4"
+          }
+        },
+        {
+          "name": "Supprimer une filière",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/filieres/4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Étudiants",
+      "item": [
+        {
+          "name": "Liste & recherche (?q=)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/etudiants?q=&page=1&per_page=15&sort=name",
+              "host": ["{{base_url}}"],
+              "path": ["etudiants"],
+              "query": [
+                { "key": "q", "value": "" },
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "15" },
+                { "key": "sort", "value": "name" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détails d'un étudiant",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/etudiants/1"
+          }
+        },
+        {
+          "name": "Créer un étudiant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricule\": \"ETU-2026-099\",\n  \"nom\": \"Bâ\",\n  \"prenom\": \"Ousmane\",\n  \"email\": \"ousmane.ba@gestionu.edu\",\n  \"telephone\": \"+223 70 55 44 33\",\n  \"date_naissance\": \"2004-02-15\",\n  \"filiere_id\": 1\n}"
+            },
+            "url": "{{base_url}}/etudiants"
+          }
+        },
+        {
+          "name": "Modifier un étudiant",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricule\": \"ETU-2026-099\",\n  \"nom\": \"Bâ\",\n  \"prenom\": \"Ousmane\",\n  \"email\": \"ousmane.ba@gestionu.edu\",\n  \"telephone\": \"+223 76 11 22 33\",\n  \"date_naissance\": \"2004-02-15\",\n  \"filiere_id\": 1\n}"
+            },
+            "url": "{{base_url}}/etudiants/9"
+          }
+        },
+        {
+          "name": "Envoyer photo d'un étudiant",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{base_url}}/etudiants/1/photo"
+          }
+        },
+        {
+          "name": "Supprimer un étudiant",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/etudiants/9"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Enseignants",
+      "item": [
+        {
+          "name": "Liste des enseignants",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/enseignants"
+          }
+        },
+        {
+          "name": "Détails d'un enseignant",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/enseignants/1"
+          }
+        },
+        {
+          "name": "Créer un enseignant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Diakité\",\n  \"prenom\": \"Sékou\",\n  \"email\": \"sekou.diakite@gestionu.edu\",\n  \"specialite\": \"Sécurité informatique\",\n  \"telephone\": \"+223 66 22 33 44\"\n}"
+            },
+            "url": "{{base_url}}/enseignants"
+          }
+        },
+        {
+          "name": "Modifier un enseignant",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Diakité\",\n  \"prenom\": \"Sékou\",\n  \"email\": \"sekou.diakite@gestionu.edu\",\n  \"specialite\": \"Cybersécurité et Réseaux\",\n  \"telephone\": \"+223 66 22 33 55\"\n}"
+            },
+            "url": "{{base_url}}/enseignants/5"
+          }
+        },
+        {
+          "name": "Supprimer un enseignant",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/enseignants/5"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Cours",
+      "item": [
+        {
+          "name": "Liste des cours",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/cours"
+          }
+        },
+        {
+          "name": "Filtrer cours (?filiere_id=&enseignant_id=)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/cours?filiere_id=1&enseignant_id=1",
+              "host": ["{{base_url}}"],
+              "path": ["cours"],
+              "query": [
+                { "key": "filiere_id", "value": "1" },
+                { "key": "enseignant_id", "value": "1" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détails d'un cours",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/cours/1"
+          }
+        },
+        {
+          "name": "Créer un cours",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"INFO-410\",\n  \"intitule\": \"Développement Mobile Android\",\n  \"description\": \"Application Java connectée à une API REST Laravel\",\n  \"volume_horaire\": 42,\n  \"filiere_id\": 1,\n  \"enseignant_id\": 1\n}"
+            },
+            "url": "{{base_url}}/cours"
+          }
+        },
+        {
+          "name": "Modifier un cours",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"INFO-410\",\n  \"intitule\": \"Développement Mobile Android Avancé\",\n  \"description\": \"Consommation JSON, Glide et caméra\",\n  \"volume_horaire\": 48,\n  \"filiere_id\": 1,\n  \"enseignant_id\": 1\n}"
+            },
+            "url": "{{base_url}}/cours/5"
+          }
+        },
+        {
+          "name": "Supprimer un cours",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/cours/5"
+          }
+        }
+      ]
+    }
+  ]
+}

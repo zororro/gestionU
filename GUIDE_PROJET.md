@@ -55,19 +55,33 @@ C:\Projets\gestionU
 │   │   │   ├── EtudiantController.php          # liste, détails, création, modification, photo
 │   │   │   └── Api\
 │   │   │       ├── AuthApiController.php       # inscription, connexion, déconnexion API
-│   │   │       ├── FiliereApiController.php    # liste JSON des filières
-│   │   │       ├── EtudiantApiController.php   # liste, détails, création, modification, photo
+│   │   │       ├── FiliereApiController.php    # CRUD JSON des filières
+│   │   │       ├── EtudiantApiController.php   # CRUD JSON, recherche, suppression, photo
+│   │   │       ├── EnseignantApiController.php # CRUD JSON des enseignants
+│   │   │       ├── CoursApiController.php      # CRUD JSON et filtrage des cours
 │   │   │       └── StatsApiController.php      # compteurs étudiants et filières
+│   │   ├── Middleware\
+│   │   │   └── ForceJsonResponse.php           # force Accept: application/json sur /api/*
 │   │   ├── Requests\
-│   │   │   ├── StoreEtudiantRequest.php        # validation à la création
-│   │   │   └── UpdateEtudiantRequest.php       # validation à la modification
+│   │   │   ├── StoreFiliereRequest.php         # validation création filière
+│   │   │   ├── UpdateFiliereRequest.php        # validation modification filière
+│   │   │   ├── StoreEtudiantRequest.php        # validation création étudiant
+│   │   │   ├── UpdateEtudiantRequest.php       # validation modification étudiant
+│   │   │   ├── StoreEnseignantRequest.php      # validation création enseignant
+│   │   │   ├── UpdateEnseignantRequest.php     # validation modification enseignant
+│   │   │   ├── StoreCoursRequest.php           # validation création cours
+│   │   │   └── UpdateCoursRequest.php          # validation modification cours
 │   │   └── Resources\
 │   │       ├── EtudiantResource.php            # format JSON d'un étudiant
-│   │       └── FiliereResource.php             # format JSON d'une filière
+│   │       ├── FiliereResource.php             # format JSON d'une filière
+│   │       ├── EnseignantResource.php          # format JSON d'un enseignant
+│   │       └── CoursResource.php               # format JSON d'un cours
 │   └── Models\
 │       ├── User.php                            # utilisateur connecté
-│       ├── Filiere.php                         # filière, relation vers ses étudiants
-│       └── Etudiant.php                        # étudiant, relation vers sa filière
+│       ├── Filiere.php                         # filière, relations etudiants() et cours()
+│       ├── Etudiant.php                        # étudiant, relation filiere()
+│       ├── Enseignant.php                      # enseignant, relation cours()
+│       └── Cours.php                           # cours, relations filiere() et enseignant()
 ├── routes\
 │   ├── web.php                                 # pages visibles dans le navigateur
 │   └── api.php                                 # routes JSON /api/...
@@ -77,7 +91,9 @@ C:\Projets\gestionU
 │   └── seeders\
 │       ├── DatabaseSeeder.php                  # lance les autres seeders
 │       ├── FiliereSeeder.php                   # INFO, GEST, DROI
-│       └── EtudiantSeeder.php                  # huit étudiants fictifs
+│       ├── EtudiantSeeder.php                  # huit étudiants fictifs
+│       ├── EnseignantSeeder.php                # quatre enseignants fictifs
+│       └── CoursSeeder.php                     # quatre cours fictifs
 ├── resources\views\
 │   ├── layouts\app.blade.php                   # menu, mises en page communes
 │   ├── home.blade.php                          # page d'accueil
@@ -135,8 +151,10 @@ C:\Projets\gestionU
 | `jobs` | `id`, `queue`, `payload`, `attempts`, `reserved_at`, `available_at`, `created_at` | aucune relation métier |
 | `job_batches` | `id`, `name`, `total_jobs`, `pending_jobs`, `failed_jobs`, `failed_job_ids`, `options`, `cancelled_at`, `created_at`, `finished_at` | aucune relation métier |
 | `failed_jobs` | `id`, `uuid`, `connection`, `queue`, `payload`, `exception`, `failed_at` | aucune relation métier |
-| `filieres` | `id`, `code`, `nom`, `description`, `created_at`, `updated_at` | une filière possède plusieurs étudiants |
-| `etudiants` | `id`, `matricule`, `nom`, `prenom`, `filiere_id`, `photo`, `created_at`, `updated_at` | appartient à une filière |
+| `filieres` | `id`, `code`, `nom`, `description`, `created_at`, `updated_at` | une filière possède plusieurs étudiants et plusieurs cours |
+| `etudiants` | `id`, `matricule`, `nom`, `prenom`, `email`, `telephone`, `date_naissance`, `filiere_id`, `photo`, `created_at`, `updated_at` | appartient à une filière |
+| `enseignants` | `id`, `nom`, `prenom`, `email`, `specialite`, `telephone`, `created_at`, `updated_at` | un enseignant dispense plusieurs cours |
+| `cours` | `id`, `code`, `intitule`, `description`, `volume_horaire`, `filiere_id`, `enseignant_id`, `created_at`, `updated_at` | appartient à une filière et à un enseignant |
 | `personal_access_tokens` | `id`, `tokenable_type`, `tokenable_id`, `name`, `token`, `abilities`, `last_used_at`, `expires_at`, `created_at`, `updated_at` | jetons appartenant à un utilisateur |
 
 Schéma simple :
@@ -145,13 +163,17 @@ Schéma simple :
 filieres 1  <----  N etudiants
     id                 filiere_id
 
+filieres 1  <----  N cours  ---->  1 enseignants
+    id               filiere_id / enseignant_id   id
+
 users 1  <----  N personal_access_tokens
   id                 tokenable_id / tokenable_type
 ```
 
-Dans `Etudiant`, `filiere()` utilise `belongsTo`. Dans `Filiere`, `etudiants()` utilise `hasMany`.
-`filiere_id` supprime les étudiants liés lorsqu'une filière est supprimée grâce à `cascadeOnDelete`.
-Le matricule est unique dans la table `etudiants`.
+Dans `Etudiant`, `filiere()` utilise `belongsTo`. Dans `Filiere`, `etudiants()` et `cours()` utilisent `hasMany`.
+Dans `Enseignant`, `cours()` utilise `hasMany`. Dans `Cours`, `filiere()` et `enseignant()` utilisent `belongsTo`.
+La suppression d'une filière ou d'un enseignant ayant des enregistrements liés renvoie `409 Conflict` dans l'API au lieu de supprimer en cascade.
+Le matricule et l'e-mail sont uniques dans `etudiants`; le code est unique dans `filieres` et `cours`; l'e-mail est unique dans `enseignants`.
 
 ### Recréer la base sur un autre ordinateur
 
@@ -195,21 +217,37 @@ La commande autorisée est `php artisan migrate`. Ne lance jamais `migrate:fresh
 
 ### Routes API
 
-Toutes les routes sont sous `/api`. Les champs JSON sont en français dans les messages d'erreur.
+Toutes les routes sont sous `/api` et renvoient toujours du JSON (y compris les erreurs `401`, `404`, `409`, `422`), grâce à `ForceJsonResponse` et `shouldRenderJsonWhen`.
+Codes HTTP utilisés : `200` (lecture/modification), `201` (création), `204` (suppression sans contenu), `401` (non authentifié), `404` (introuvable), `409` (conflit lors d'une suppression avec données liées), `422` (erreur de validation).
 
-| Adresse | Méthode | Paramètres | Réponse JSON ou exemple | Token |
+| Adresse | Méthode | Paramètres / Corps | Réponse JSON ou statut | Token |
 |---|---|---|---|---|
 | `/api` | GET | aucun | `{"message":"API GestionU disponible","endpoints":{...}}` | non |
-| `/api/filieres` | GET | aucun | `{"data":[{"id":1,"code":"INFO","nom":"Informatique","description":"Génie logiciel"}]}` | non |
 | `/api/stats` | GET | aucun | `{"data":{"etudiants":8,"filieres":3}}` | non |
-| `/api/register` | POST | `name`, `email`, `password`, `password_confirmation` | utilisateur, message et `token` | non |
-| `/api/login` | POST | `email`, `password` | utilisateur, message et `token` | non |
-| `/api/logout` | POST | aucun | `{"message":"Déconnexion réussie."}` | oui |
-| `/api/etudiants?q=&page=&per_page=&sort=` | GET | `q` optionnel, `page`, `per_page` (1 à 100), `sort=name|latest` | collection paginée sous `data` avec `meta` | oui |
-| `/api/etudiants/{id}` | GET | identifiant numérique | un objet sous `data`, `404` si absent | oui |
-| `/api/etudiants` | POST | `matricule`, `nom`, `prenom`, `filiere_id` | nouvel étudiant sous `data`, statut 201 | oui |
-| `/api/etudiants/{id}` | PUT | `matricule`, `nom`, `prenom`, `filiere_id` | étudiant modifié sous `data` | oui |
-| `/api/etudiants/{id}/photo` | POST multipart | champ fichier `photo` | étudiant avec `photo_url` et message | oui |
+| `/api/register` | POST | `name`, `email`, `password`, `password_confirmation` | utilisateur, message et `token` (`201`) | non |
+| `/api/login` | POST | `email`, `password` | utilisateur, message et `token` (`200`) | non |
+| `/api/logout` | POST | aucun | `{"message":"Déconnexion réussie."}` (`200`) | oui |
+| `/api/filieres` | GET | aucun | liste des filières sous `data` (`200`) | non |
+| `/api/filieres/{id}` | GET | identifiant numérique | filière sous `data` (`200`), `404` si absente | non |
+| `/api/filieres` | POST | `code`, `nom`, `description` | filière créée sous `data` (`201`) | oui |
+| `/api/filieres/{id}` | PUT/PATCH | `code`, `nom`, `description` | filière modifiée sous `data` (`200`) | oui |
+| `/api/filieres/{id}` | DELETE | aucun | `204` si supprimée, `409` si étudiants/cours liés | oui |
+| `/api/etudiants?q=&page=&per_page=&sort=` | GET | `q` optionnel (nom, prénom, matricule, e-mail), `page`, `per_page`, `sort` | collection paginée sous `data` avec `meta` (`200`) | oui |
+| `/api/etudiants/{id}` | GET | identifiant numérique | étudiant avec `filiere` sous `data` (`200`), `404` si absent | oui |
+| `/api/etudiants` | POST | `matricule`, `nom`, `prenom`, `email`, `telephone`, `date_naissance`, `filiere_id` | nouvel étudiant sous `data` (`201`) | oui |
+| `/api/etudiants/{id}` | PUT/PATCH | `matricule`, `nom`, `prenom`, `email`, `telephone`, `date_naissance`, `filiere_id` | étudiant modifié sous `data` (`200`) | oui |
+| `/api/etudiants/{id}` | DELETE | aucun | `204` sans contenu (`404` si absent) | oui |
+| `/api/etudiants/{id}/photo` | POST multipart | champ fichier `photo` | étudiant avec `photo_url` et message (`200`) | oui |
+| `/api/enseignants` | GET | aucun | liste des enseignants sous `data` (`200`) | oui |
+| `/api/enseignants/{id}` | GET | identifiant numérique | enseignant avec `cours` sous `data` (`200`), `404` si absent | oui |
+| `/api/enseignants` | POST | `nom`, `prenom`, `email`, `specialite`, `telephone` | enseignant créé sous `data` (`201`) | oui |
+| `/api/enseignants/{id}` | PUT/PATCH | `nom`, `prenom`, `email`, `specialite`, `telephone` | enseignant modifié sous `data` (`200`) | oui |
+| `/api/enseignants/{id}` | DELETE | aucun | `204` si supprimé, `409` si cours liés | oui |
+| `/api/cours?filiere_id=&enseignant_id=` | GET | filtres optionnels `filiere_id`, `enseignant_id` | liste des cours avec `filiere` et `enseignant` (`200`) | oui |
+| `/api/cours/{id}` | GET | identifiant numérique | cours avec `filiere` et `enseignant` (`200`), `404` si absent | oui |
+| `/api/cours` | POST | `code`, `intitule`, `description`, `volume_horaire`, `filiere_id`, `enseignant_id` | cours créé sous `data` (`201`) | oui |
+| `/api/cours/{id}` | PUT/PATCH | `code`, `intitule`, `description`, `volume_horaire`, `filiere_id`, `enseignant_id` | cours modifié sous `data` (`200`) | oui |
+| `/api/cours/{id}` | DELETE | aucun | `204` sans contenu (`404` si absent) | oui |
 
 Exemple de liste paginée :
 
@@ -234,6 +272,9 @@ Exemple d'étudiant :
     "matricule": "ETU-2026-001",
     "nom": "Diallo",
     "prenom": "Aminata",
+    "email": "aminata.diallo@gestionu.edu",
+    "telephone": "+223 70 00 0001",
+    "date_naissance": "2001-01-10",
     "filiere_id": 1,
     "photo_url": "http://10.0.2.2:8000/storage/photos/fichier.jpg",
     "filiere": {
@@ -246,6 +287,66 @@ Exemple d'étudiant :
 }
 ```
 
+### Exemples de requêtes curl et réponses (Postman)
+
+Une collection prête à importer se trouve à la racine : `gestionU.postman_collection.json`.
+
+1. Connexion pour obtenir le jeton Sanctum :
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"password"}'
+```
+
+Réponse (`200 OK`) :
+
+```json
+{
+  "message": "Connexion réussie.",
+  "user": { "id": 1, "name": "Test User", "email": "test@example.com" },
+  "token": "1|exempleDeJetonSanctum..."
+}
+```
+
+2. Créer un enseignant (`201 Created`) :
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/enseignants \
+  -H "Authorization: Bearer VOTRE_JETON" \
+  -H "Content-Type: application/json" \
+  -d '{"nom":"Diakité","prenom":"Sékou","email":"sekou.diakite@gestionu.edu","specialite":"Sécurité","telephone":"+223 66 22 33 44"}'
+```
+
+3. Filtrer les cours par filière et enseignant (`200 OK`) :
+
+```bash
+curl -X GET "http://127.0.0.1:8000/api/cours?filiere_id=1&enseignant_id=1" \
+  -H "Authorization: Bearer VOTRE_JETON"
+```
+
+4. Rechercher un étudiant par nom, prénom, matricule ou e-mail (`200 OK`) :
+
+```bash
+curl -X GET "http://127.0.0.1:8000/api/etudiants?q=aminata.diallo@gestionu.edu" \
+  -H "Authorization: Bearer VOTRE_JETON"
+```
+
+5. Tenter de supprimer une filière ayant des étudiants ou cours (`409 Conflict`) :
+
+```bash
+curl -X DELETE http://127.0.0.1:8000/api/filieres/1 \
+  -H "Authorization: Bearer VOTRE_JETON"
+```
+
+Réponse (`409 Conflict`) :
+
+```json
+{
+  "message": "Impossible de supprimer cette filière car elle contient des étudiants ou des cours associés."
+}
+```
+
 ### Rôle des contrôleurs
 
 - `AuthController` : formulaires web, hachage du mot de passe, session web, redirections.
@@ -253,22 +354,24 @@ Exemple d'étudiant :
 - `FiliereController` : charge les filières avec le nombre d'étudiants associés.
 - `EtudiantController` : recherche, pagination, détails, création, modification et upload web.
 - `AuthApiController` : inscription/connexion API, création du jeton Sanctum, révocation à la déconnexion.
-- `FiliereApiController` : liste JSON des filières.
+- `FiliereApiController` : CRUD complet JSON des filières avec protection `409` en cas d'étudiants ou cours liés.
 - `StatsApiController` : compte les étudiants et les filières.
-- `EtudiantApiController` : recherche, pagination, détail, création, modification et photo API.
+- `EtudiantApiController` : recherche (nom, prénom, matricule, e-mail), pagination, détail, création, modification, suppression et photo API.
+- `EnseignantApiController` : CRUD complet JSON des enseignants avec protection `409` en cas de cours liés.
+- `CoursApiController` : CRUD complet JSON des cours et filtrage par `filiere_id` et `enseignant_id`.
 
 ### Rôle des modèles
 
 - `User` : utilisateur connecté, hachage de mot de passe, jetons Sanctum.
-- `Filiere` : code, nom, description, liste des étudiants.
-- `Etudiant` : matricule, nom, prénom, filière, chemin de photo.
+- `Filiere` : code, nom, description, liste des étudiants et des cours.
+- `Etudiant` : matricule, nom, prénom, e-mail, téléphone, date de naissance, filière, chemin de photo.
+- `Enseignant` : nom, prénom, e-mail, spécialité, téléphone, liste des cours.
+- `Cours` : code, intitulé, description, volume horaire, filière et enseignant.
 
 ### Rôle des Resources et Form Requests
 
-- `EtudiantResource` : transforme l'étudiant en JSON et construit `photo_url`.
-- `FiliereResource` : transforme une filière en JSON.
-- `StoreEtudiantRequest` : impose les champs à la création et interdit un matricule déjà utilisé.
-- `UpdateEtudiantRequest` : impose les champs à la modification et autorise le matricule actuel.
+- `EtudiantResource`, `FiliereResource`, `EnseignantResource`, `CoursResource` : transforment les modèles Eloquent en JSON propre.
+- `Store*Request` et `Update*Request` : valident les champs obligatoires, l'unicité (`code`, `matricule`, `email`) et l'existence des clés étrangères (`filiere_id`, `enseignant_id`) avec des messages en français.
 
 ### Inscription, connexion et jeton
 
@@ -281,7 +384,7 @@ La déconnexion API supprime le jeton courant. Le site web ferme la session clas
 
 ### Recherche
 
-Le paramètre `q` cherche dans `nom`, `prenom` et `matricule` avec trois conditions `WHERE`.
+Le paramètre `q` cherche dans `nom`, `prenom`, `matricule` et `email` avec quatre conditions `WHERE`.
 La recherche web utilise 10 résultats par page.
 La recherche API utilise `per_page` avec une limite maximale de 100.
 Le tri API peut être alphabétique ou par date récente.
@@ -583,7 +686,7 @@ Ne pas lancer `migrate:fresh`.
 ### Ce qui marche
 
 - lancement de Laravel et de l'API locale;
-- 23 tests Laravel réussis avec 177 assertions au moment de la rédaction;
+- 26 tests Laravel réussis avec 301 assertions au moment de la rédaction;
 - liste, recherche, création, modification des filières et étudiants;
 - inscription, connexion et déconnexion web;
 - inscription, connexion, déconnexion et jeton Sanctum API;
@@ -614,7 +717,7 @@ Ne pas lancer `migrate:fresh`.
 - ajouter une photo via galerie en plus de la caméra;
 - compresser les photos côté serveur avec une bibliothèque image;
 - ajouter des politiques d'autorisation plus précises;
-- ajouter les champs date de naissance, téléphone ou adresse seulement si nécessaire;
+- ajouter le champ adresse seulement si nécessaire;
 - afficher une vraie pagination Android avec affichage infini;
 - automatiser l'émulateur et les tests Android instrumentés;
 - centraliser les textes français;
