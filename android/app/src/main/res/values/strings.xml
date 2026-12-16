@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">gestionU</string>
+    <string name="app_subtitle">Portail universitaire</string>
+    <string name="splash_tagline">Gestion universitaire simplifiée</string>
+    <string name="academic_year_label">Année universitaire %1$s</string>
+    <string name="notification_decorative_msg">Icône décorative : aucune notification active pour le moment.</string>
 </resources>
