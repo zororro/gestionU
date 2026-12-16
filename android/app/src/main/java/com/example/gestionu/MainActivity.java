@@ -5,7 +5,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -18,6 +21,7 @@ import android.view.animation.AlphaAnimation;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -31,11 +35,15 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.bitmap.CircleCrop;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -551,7 +559,29 @@ public class MainActivity extends AppCompatActivity {
 
     private MaterialCardView createStudentCard(JSONObject student, String token) {
         MaterialCardView card = createCard();
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView photo = new ImageView(this);
+        photo.setLayoutParams(new LinearLayout.LayoutParams(dp(58), dp(58)));
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photo.setContentDescription("Photo de l’étudiant");
+
+        String photoUrl = clean(student.optString("photo_url"));
+        Glide.with(this)
+                .load(photoUrl.isEmpty() ? null : photoUrl)
+                .transform(new CircleCrop())
+                .placeholder(R.drawable.ic_default_avatar)
+                .error(R.drawable.ic_default_avatar)
+                .into(photo);
+        row.addView(photo);
+
         LinearLayout details = createColumn();
+        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        detailsParams.leftMargin = dp(12);
+        details.setLayoutParams(detailsParams);
         JSONObject filiere = student.optJSONObject("filiere");
         String filiereName = filiere == null ? "Filière non renseignée" : clean(filiere.optString("nom"));
         addText(details, clean(student.optString("nom")) + " " + clean(student.optString("prenom")),
@@ -559,7 +589,8 @@ public class MainActivity extends AppCompatActivity {
         addText(details, "Matricule  " + clean(student.optString("matricule")), 13,
                 color(R.color.primary_blue), true);
         addText(details, filiereName, 14, color(R.color.text_muted), false);
-        card.addView(details);
+        row.addView(details);
+        card.addView(row);
         card.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, DetailActivity.class);
             intent.putExtra("etudiant_id", student.optInt("id", -1));
@@ -945,7 +976,7 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private static String responseMessage(JSONObject json, String fallback) {
+    public static String responseMessage(JSONObject json, String fallback) {
         String message = json.optString("message", "");
         if (!message.isEmpty() && !"null".equals(message)
                 && !"The given data was invalid.".equals(message)) {
@@ -962,6 +993,94 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         return fallback;
+    }
+
+    public static ApiResponse uploadPhoto(
+            int studentId,
+            String token,
+            Uri photoUri,
+            Context context
+    ) throws Exception {
+        InputStream source = context.getContentResolver().openInputStream(photoUri);
+        if (source == null) {
+            throw new Exception("Image indisponible.");
+        }
+
+        Bitmap original;
+        try (InputStream input = source) {
+            original = BitmapFactory.decodeStream(input);
+        }
+        if (original == null) {
+            throw new Exception("Image invalide.");
+        }
+
+        int width = original.getWidth();
+        int height = original.getHeight();
+        if (width > 800) {
+            height = Math.round(height * 800f / width);
+            width = 800;
+        }
+        Bitmap resized = Bitmap.createScaledBitmap(original, width, height, true);
+        if (resized != original) {
+            original.recycle();
+        }
+
+        File uploadDir = new File(context.getCacheDir(), "uploads");
+        if (!uploadDir.exists() && !uploadDir.mkdirs()) {
+            throw new Exception("Dossier temporaire indisponible.");
+        }
+        File uploadFile = new File(uploadDir, "student_" + System.currentTimeMillis() + ".jpg");
+        try (FileOutputStream output = new FileOutputStream(uploadFile)) {
+            resized.compress(Bitmap.CompressFormat.JPEG, 82, output);
+        }
+        resized.recycle();
+
+        String boundary = "GestionUBoundary" + System.currentTimeMillis();
+        HttpURLConnection connection = (HttpURLConnection) new URL(
+                API_BASE + "/etudiants/" + studentId + "/photo"
+        ).openConnection();
+        try {
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(15000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Authorization", "Bearer " + token);
+            connection.setRequestProperty("Content-Type",
+                    "multipart/form-data; boundary=" + boundary);
+
+            try (OutputStream output = connection.getOutputStream()) {
+                String prefix = "--" + boundary + "\r\n"
+                        + "Content-Disposition: form-data; name=\"photo\"; filename=\"student.jpg\"\r\n"
+                        + "Content-Type: image/jpeg\r\n\r\n";
+                output.write(prefix.getBytes(StandardCharsets.UTF_8));
+                try (InputStream upload = new java.io.FileInputStream(uploadFile)) {
+                    byte[] buffer = new byte[8192];
+                    int count;
+                    while ((count = upload.read(buffer)) != -1) {
+                        output.write(buffer, 0, count);
+                    }
+                }
+                output.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+            }
+
+            int code = connection.getResponseCode();
+            InputStream stream = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            StringBuilder body = new StringBuilder();
+            if (stream != null) {
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        body.append(line);
+                    }
+                }
+            }
+            uploadFile.delete();
+            return new ApiResponse(code, body.toString());
+        } finally {
+            connection.disconnect();
+        }
     }
 
     public static ApiResponse request(String method, String urlString, String token, String jsonBody) throws Exception {

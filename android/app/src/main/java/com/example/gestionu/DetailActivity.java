@@ -1,12 +1,27 @@
 package com.example.gestionu;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.resource.bitmap.CircleCrop;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
+import java.io.File;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONObject;
@@ -19,10 +34,38 @@ public class DetailActivity extends AppCompatActivity {
     private TextView tvDetailPrenom;
     private TextView tvDetailFiliere;
     private TextView tvDetailError;
+    private ImageView ivStudentPhoto;
+    private LinearProgressIndicator photoProgress;
+    private LinearLayout photoActions;
+    private MaterialButton btnTakePhoto;
+    private Uri cameraPhotoUri;
     private JSONObject currentStudent;
+    private int etudiantId;
+    private String token;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    private final ActivityResultLauncher<String> cameraPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    openCamera();
+                } else {
+                    Toast.makeText(this, "La permission caméra est nécessaire.", Toast.LENGTH_LONG).show();
+                }
+            });
+
+    private final ActivityResultLauncher<Uri> takePicture =
+            registerForActivityResult(new ActivityResultContracts.TakePicture(), success -> {
+                if (success && cameraPhotoUri != null) {
+                    ivStudentPhoto.setVisibility(View.VISIBLE);
+                    Glide.with(this).load(cameraPhotoUri).transform(new CircleCrop())
+                            .placeholder(R.drawable.ic_default_avatar)
+                            .into(ivStudentPhoto);
+                    photoActions.setVisibility(View.VISIBLE);
+                    btnTakePhoto.setText("Photo prise");
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,11 +78,17 @@ public class DetailActivity extends AppCompatActivity {
         tvDetailPrenom = findViewById(R.id.tvDetailPrenom);
         tvDetailFiliere = findViewById(R.id.tvDetailFiliere);
         tvDetailError = findViewById(R.id.tvDetailError);
+        ivStudentPhoto = findViewById(R.id.ivStudentPhoto);
+        photoProgress = findViewById(R.id.photoProgress);
+        photoActions = findViewById(R.id.photoActions);
+        btnTakePhoto = findViewById(R.id.btnTakePhoto);
+        MaterialButton btnSendPhoto = findViewById(R.id.btnSendPhoto);
+        MaterialButton btnRetakePhoto = findViewById(R.id.btnRetakePhoto);
 
         Button btnBack = findViewById(R.id.btnBack);
         btnBack.setOnClickListener(v -> finish());
-        int etudiantId = getIntent().getIntExtra("etudiant_id", -1);
-        String token = getIntent().getStringExtra("token");
+        etudiantId = getIntent().getIntExtra("etudiant_id", -1);
+        token = getIntent().getStringExtra("token");
 
         Button btnEdit = findViewById(R.id.btnEdit);
         btnEdit.setOnClickListener(v -> {
@@ -60,12 +109,98 @@ public class DetailActivity extends AppCompatActivity {
         }
 
         loadStudentDetails(etudiantId, token);
+
+        btnTakePhoto.setOnClickListener(v -> requestCameraPermission());
+        btnRetakePhoto.setOnClickListener(v -> openCamera());
+        btnSendPhoto.setOnClickListener(v -> sendCapturedPhoto());
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
         executor.shutdown();
+    }
+
+    private void requestCameraPermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) {
+            openCamera();
+        } else {
+            cameraPermission.launch(Manifest.permission.CAMERA);
+        }
+    }
+
+    private void openCamera() {
+        try {
+            File picturesDir = new File(getExternalFilesDir(null), "Pictures");
+            if (!picturesDir.exists() && !picturesDir.mkdirs()) {
+                throw new Exception("Dossier photo indisponible.");
+            }
+            File photoFile = new File(picturesDir, "etudiant_" + System.currentTimeMillis() + ".jpg");
+            cameraPhotoUri = FileProvider.getUriForFile(
+                    this,
+                    getPackageName() + ".fileprovider",
+                    photoFile
+            );
+            takePicture.launch(cameraPhotoUri);
+        } catch (Exception exception) {
+            Toast.makeText(this,
+                    "Impossible d’ouvrir la caméra.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void sendCapturedPhoto() {
+        if (cameraPhotoUri == null || token == null || etudiantId <= 0) {
+            Toast.makeText(this, "Prenez une photo avant l’envoi.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        photoProgress.setVisibility(View.VISIBLE);
+        btnTakePhoto.setEnabled(false);
+        photoActions.setVisibility(View.GONE);
+
+        executor.execute(() -> {
+            try {
+                MainActivity.ApiResponse response = MainActivity.uploadPhoto(
+                        etudiantId,
+                        token,
+                        cameraPhotoUri,
+                        this
+                );
+                JSONObject json = new JSONObject(response.body);
+                JSONObject data = json.optJSONObject("data");
+
+                mainHandler.post(() -> {
+                    photoProgress.setVisibility(View.GONE);
+                    btnTakePhoto.setEnabled(true);
+                    if (response.code >= 200 && response.code < 300) {
+                        photoActions.setVisibility(View.GONE);
+                        btnTakePhoto.setText("Prendre une nouvelle photo");
+                        if (data != null) {
+                            loadStudentDetails(etudiantId, token);
+                        }
+                        Toast.makeText(this,
+                                json.optString("message", "Photo envoyée avec succès."),
+                                Toast.LENGTH_LONG).show();
+                    } else {
+                        photoActions.setVisibility(View.VISIBLE);
+                        Toast.makeText(this,
+                                MainActivity.responseMessage(json,
+                                        "Erreur lors de l’envoi de la photo."),
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            } catch (Exception exception) {
+                mainHandler.post(() -> {
+                    photoProgress.setVisibility(View.GONE);
+                    btnTakePhoto.setEnabled(true);
+                    photoActions.setVisibility(View.VISIBLE);
+                    Toast.makeText(this,
+                            "Réseau indisponible ou photo trop lourde.",
+                            Toast.LENGTH_LONG).show();
+                });
+            }
+        });
     }
 
     private void loadStudentDetails(int etudiantId, String token) {
@@ -86,6 +221,13 @@ public class DetailActivity extends AppCompatActivity {
                 mainHandler.post(() -> {
                     if (response.code >= 200 && response.code < 300 && data != null) {
                         currentStudent = data;
+                        String photoUrl = data.optString("photo_url", "");
+                        Glide.with(DetailActivity.this)
+                                .load(photoUrl.isEmpty() || "null".equals(photoUrl) ? null : photoUrl)
+                                .transform(new CircleCrop())
+                                .placeholder(R.drawable.ic_default_avatar)
+                                .error(R.drawable.ic_default_avatar)
+                                .into(ivStudentPhoto);
                         tvDetailId.setText("Identifiant : " + data.optString("id"));
                         tvDetailMatricule.setText("Matricule : " + data.optString("matricule"));
                         tvDetailNom.setText("Nom : " + data.optString("nom"));
