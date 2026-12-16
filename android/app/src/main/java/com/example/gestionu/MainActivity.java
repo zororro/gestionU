@@ -52,6 +52,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -807,6 +808,16 @@ public class MainActivity extends AppCompatActivity {
 
     private static String clean(String value) {
         return value == null || "null".equals(value) ? "" : value;
+    }
+
+    public static String getAcademicYear() {
+        Calendar calendar = Calendar.getInstance();
+        int year = calendar.get(Calendar.YEAR);
+        int month = calendar.get(Calendar.MONTH);
+        if (month >= Calendar.SEPTEMBER) {
+            return year + "-" + (year + 1);
+        }
+        return (year - 1) + "-" + year;
     }
 
     public static void showStudentEditor(
