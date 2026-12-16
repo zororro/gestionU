@@ -32,6 +32,17 @@
             <div class="detail-label">Prénom</div>
             <div class="detail-value">{{ $etudiant->prenom }}</div>
 
+            <div class="detail-label">Adresse e-mail</div>
+            <div class="detail-value">{{ $etudiant->email ?: 'Non renseignée' }}</div>
+
+            <div class="detail-label">Téléphone</div>
+            <div class="detail-value">{{ $etudiant->telephone ?: 'Non renseigné' }}</div>
+
+            <div class="detail-label">Date de naissance</div>
+            <div class="detail-value">
+                {{ $etudiant->date_naissance ? $etudiant->date_naissance->format('d/m/Y') : 'Non renseignée' }}
+            </div>
+
             <div class="detail-label">Filière</div>
             <div class="detail-value">
                 @if ($etudiant->filiere)

@@ -32,6 +32,9 @@ public class DetailActivity extends AppCompatActivity {
     private TextView tvDetailMatricule;
     private TextView tvDetailNom;
     private TextView tvDetailPrenom;
+    private TextView tvDetailEmail;
+    private TextView tvDetailTelephone;
+    private TextView tvDetailDateNaissance;
     private TextView tvDetailFiliere;
     private TextView tvDetailError;
     private ImageView ivStudentPhoto;
@@ -76,6 +79,9 @@ public class DetailActivity extends AppCompatActivity {
         tvDetailMatricule = findViewById(R.id.tvDetailMatricule);
         tvDetailNom = findViewById(R.id.tvDetailNom);
         tvDetailPrenom = findViewById(R.id.tvDetailPrenom);
+        tvDetailEmail = findViewById(R.id.tvDetailEmail);
+        tvDetailTelephone = findViewById(R.id.tvDetailTelephone);
+        tvDetailDateNaissance = findViewById(R.id.tvDetailDateNaissance);
         tvDetailFiliere = findViewById(R.id.tvDetailFiliere);
         tvDetailError = findViewById(R.id.tvDetailError);
         ivStudentPhoto = findViewById(R.id.ivStudentPhoto);
@@ -232,6 +238,12 @@ public class DetailActivity extends AppCompatActivity {
                         tvDetailMatricule.setText("Matricule : " + data.optString("matricule"));
                         tvDetailNom.setText("Nom : " + data.optString("nom"));
                         tvDetailPrenom.setText("Prénom : " + data.optString("prenom"));
+                        String email = data.optString("email", "");
+                        tvDetailEmail.setText("E-mail : " + (email.isEmpty() || "null".equals(email) ? "Non renseigné" : email));
+                        String telephone = data.optString("telephone", "");
+                        tvDetailTelephone.setText("Téléphone : " + (telephone.isEmpty() || "null".equals(telephone) ? "Non renseigné" : telephone));
+                        String dateNaissance = data.optString("date_naissance", "");
+                        tvDetailDateNaissance.setText("Date de naissance : " + (dateNaissance.isEmpty() || "null".equals(dateNaissance) ? "Non renseignée" : dateNaissance));
 
                         JSONObject filiere = data.optJSONObject("filiere");
                         if (filiere != null) {

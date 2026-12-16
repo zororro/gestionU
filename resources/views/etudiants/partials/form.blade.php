@@ -48,6 +48,51 @@
 </div>
 
 <div class="form-group">
+    <label for="email">Adresse e-mail</label>
+    <input
+        type="email"
+        id="email"
+        name="email"
+        value="{{ old('email', $etudiant->email ?? '') }}"
+        class="form-control"
+        maxlength="150"
+        required
+    >
+    @error('email')
+        <div class="field-error">{{ $message }}</div>
+    @enderror
+</div>
+
+<div class="form-group">
+    <label for="telephone">Téléphone</label>
+    <input
+        type="text"
+        id="telephone"
+        name="telephone"
+        value="{{ old('telephone', $etudiant->telephone ?? '') }}"
+        class="form-control"
+        maxlength="30"
+    >
+    @error('telephone')
+        <div class="field-error">{{ $message }}</div>
+    @enderror
+</div>
+
+<div class="form-group">
+    <label for="date_naissance">Date de naissance</label>
+    <input
+        type="date"
+        id="date_naissance"
+        name="date_naissance"
+        value="{{ old('date_naissance', isset($etudiant) && $etudiant->date_naissance ? $etudiant->date_naissance->format('Y-m-d') : '') }}"
+        class="form-control"
+    >
+    @error('date_naissance')
+        <div class="field-error">{{ $message }}</div>
+    @enderror
+</div>
+
+<div class="form-group">
     <label for="filiere_id">Filière</label>
     <select
         id="filiere_id"

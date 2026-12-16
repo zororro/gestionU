@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Cours;
+use App\Models\Enseignant;
 use App\Models\Etudiant;
 use App\Models\Filiere;
 use App\Models\User;
@@ -145,12 +147,16 @@ class GestionUTest extends TestCase
             'matricule' => 'ETU-2026-001',
             'nom' => 'Diallo',
             'prenom' => 'Aminata',
+            'email' => 'aminata.diallo@gestionu.edu',
+            'telephone' => '+223 70 00 0001',
+            'date_naissance' => '2003-04-12',
             'filiere_id' => $info->id,
         ]);
         Etudiant::create([
             'matricule' => 'ETU-2026-002',
             'nom' => 'Coulibaly',
             'prenom' => 'Bakary',
+            'email' => 'bakary.coulibaly@gestionu.edu',
             'filiere_id' => $gest->id,
         ]);
 
@@ -181,6 +187,13 @@ class GestionUTest extends TestCase
             ->assertSee('Diallo')
             ->assertDontSee('Coulibaly');
 
+        // Recherche par e-mail
+        $this->actingAs($user)
+            ->get('/etudiants?q=aminata.diallo@gestionu.edu')
+            ->assertStatus(200)
+            ->assertSee('Diallo')
+            ->assertDontSee('Coulibaly');
+
         // Détails d'un étudiant
         $this->actingAs($user)
             ->get('/etudiants/'.$etu1->id)
@@ -188,6 +201,8 @@ class GestionUTest extends TestCase
             ->assertSee('ETU-2026-001')
             ->assertSee('Diallo')
             ->assertSee('Aminata')
+            ->assertSee('aminata.diallo@gestionu.edu')
+            ->assertSee('+223 70 00 0001')
             ->assertSee('Informatique');
     }
 
@@ -214,30 +229,39 @@ class GestionUTest extends TestCase
                 'matricule' => 'ETU-NOUVEAU',
                 'nom' => 'Sow',
                 'prenom' => 'Mariama',
+                'email' => 'mariama.sow@gestionu.edu',
+                'telephone' => '+223 70 11 22 33',
+                'date_naissance' => '2003-05-10',
                 'filiere_id' => $info->id,
             ])
             ->assertRedirect();
 
         $etudiant = Etudiant::where('matricule', 'ETU-NOUVEAU')->firstOrFail();
         $this->assertSame('Sow', $etudiant->nom);
+        $this->assertSame('mariama.sow@gestionu.edu', $etudiant->email);
 
         $this->actingAs($user)
             ->get('/etudiants/'.$etudiant->id.'/edit')
             ->assertOk()
             ->assertSee('Modifier un étudiant')
-            ->assertSee('ETU-NOUVEAU');
+            ->assertSee('ETU-NOUVEAU')
+            ->assertSee('mariama.sow@gestionu.edu');
 
         $this->actingAs($user)
             ->put('/etudiants/'.$etudiant->id, [
                 'matricule' => 'ETU-MODIFIE',
                 'nom' => 'Sow',
                 'prenom' => 'Mariama',
+                'email' => 'mariama.modifiee@gestionu.edu',
+                'telephone' => '+223 70 99 88 77',
+                'date_naissance' => '2003-05-11',
                 'filiere_id' => $gest->id,
             ])
             ->assertRedirect('/etudiants/'.$etudiant->id);
 
         $etudiant->refresh();
         $this->assertSame('ETU-MODIFIE', $etudiant->matricule);
+        $this->assertSame('mariama.modifiee@gestionu.edu', $etudiant->email);
         $this->assertSame($gest->id, $etudiant->filiere_id);
     }
 
@@ -308,6 +332,8 @@ class GestionUTest extends TestCase
 
         $this->assertSame(3, Filiere::count());
         $this->assertSame(8, Etudiant::count());
+        $this->assertSame(4, Enseignant::count());
+        $this->assertSame(4, Cours::count());
         $this->assertSame(1, User::where('email', 'test@example.com')->count());
     }
 }

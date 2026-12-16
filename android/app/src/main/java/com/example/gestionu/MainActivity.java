@@ -180,7 +180,7 @@ public class MainActivity extends AppCompatActivity {
 
     private View createSearchPage() {
         LinearLayout page = createPage();
-        addHeading(page, "Recherche", "Cherchez un étudiant par nom, prénom ou matricule.");
+        addHeading(page, "Recherche", "Cherchez un étudiant par nom, prénom, matricule ou e-mail.");
 
         String token = getToken();
         if (token != null) {
@@ -190,7 +190,7 @@ public class MainActivity extends AppCompatActivity {
 
         LinearLayout searchRow = new LinearLayout(this);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        EditText searchInput = createInput("Nom, prénom ou matricule", InputType.TYPE_CLASS_TEXT);
+        EditText searchInput = createInput("Nom, prénom, matricule ou e-mail", InputType.TYPE_CLASS_TEXT);
         searchRow.addView(searchInput, new LinearLayout.LayoutParams(0, dp(54), 1f));
         MaterialButton searchButton = createActionButton("Rechercher", null);
         LinearLayout.LayoutParams searchButtonParams = new LinearLayout.LayoutParams(
@@ -871,6 +871,24 @@ public class MainActivity extends AppCompatActivity {
                     prenomInput.setText(existingStudent == null ? "" :
                             clean(existingStudent.optString("prenom")));
 
+                    EditText emailInput = new EditText(context);
+                    emailInput.setHint("Adresse e-mail");
+                    emailInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+                    emailInput.setText(existingStudent == null ? "" :
+                            clean(existingStudent.optString("email")));
+
+                    EditText telephoneInput = new EditText(context);
+                    telephoneInput.setHint("Téléphone (optionnel)");
+                    telephoneInput.setInputType(InputType.TYPE_CLASS_PHONE);
+                    telephoneInput.setText(existingStudent == null ? "" :
+                            clean(existingStudent.optString("telephone")));
+
+                    EditText dateNaissanceInput = new EditText(context);
+                    dateNaissanceInput.setHint("Date de naissance (AAAA-MM-JJ)");
+                    dateNaissanceInput.setInputType(InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE);
+                    dateNaissanceInput.setText(existingStudent == null ? "" :
+                            clean(existingStudent.optString("date_naissance")));
+
                     Spinner filiereSpinner = new Spinner(context);
                     ArrayAdapter<String> adapter = new ArrayAdapter<>(
                             context, android.R.layout.simple_spinner_dropdown_item, labels);
@@ -891,13 +909,19 @@ public class MainActivity extends AppCompatActivity {
                     form.addView(matriculeInput);
                     form.addView(nomInput);
                     form.addView(prenomInput);
+                    form.addView(emailInput);
+                    form.addView(telephoneInput);
+                    form.addView(dateNaissanceInput);
                     form.addView(filiereSpinner);
+
+                    ScrollView dialogScroll = new ScrollView(context);
+                    dialogScroll.addView(form);
 
                     boolean editing = existingStudent != null;
                     String title = editing ? "Modifier l’étudiant" : "Ajouter un étudiant";
                     AlertDialog dialog = new AlertDialog.Builder(context)
                             .setTitle(title)
-                            .setView(form)
+                            .setView(dialogScroll)
                             .setNegativeButton("Annuler", null)
                             .setPositiveButton(editing ? "Enregistrer" : "Ajouter", null)
                             .create();
@@ -907,12 +931,15 @@ public class MainActivity extends AppCompatActivity {
                                 String matricule = matriculeInput.getText().toString().trim();
                                 String nom = nomInput.getText().toString().trim();
                                 String prenom = prenomInput.getText().toString().trim();
+                                String email = emailInput.getText().toString().trim();
+                                String telephone = telephoneInput.getText().toString().trim();
+                                String dateNaissance = dateNaissanceInput.getText().toString().trim();
                                 int selectedPosition = filiereSpinner.getSelectedItemPosition();
 
-                                if (matricule.isEmpty() || nom.isEmpty() || prenom.isEmpty()
+                                if (matricule.isEmpty() || nom.isEmpty() || prenom.isEmpty() || email.isEmpty()
                                         || selectedPosition < 0 || selectedPosition >= ids.size()) {
                                     Toast.makeText(context,
-                                            "Veuillez remplir tous les champs.",
+                                            "Veuillez remplir les champs obligatoires.",
                                             Toast.LENGTH_LONG).show();
                                     return;
                                 }
@@ -924,6 +951,9 @@ public class MainActivity extends AppCompatActivity {
                                         body.put("matricule", matricule);
                                         body.put("nom", nom);
                                         body.put("prenom", prenom);
+                                        body.put("email", email);
+                                        body.put("telephone", telephone.isEmpty() ? JSONObject.NULL : telephone);
+                                        body.put("date_naissance", dateNaissance.isEmpty() ? JSONObject.NULL : dateNaissance);
                                         body.put("filiere_id", ids.get(selectedPosition));
 
                                         String url = API_BASE + "/etudiants";

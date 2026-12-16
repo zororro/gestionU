@@ -5,7 +5,7 @@
 @section('content')
     <div class="card">
         <h1>Liste des étudiants</h1>
-        <p>Recherchez un étudiant par son nom, son prénom ou son matricule.</p>
+        <p>Recherchez un étudiant par son nom, son prénom, son matricule ou son e-mail.</p>
 
         <div class="actions-row">
             <a href="{{ route('etudiants.create') }}" class="btn btn-primary">Ajouter un étudiant</a>
@@ -17,7 +17,7 @@
                 name="q"
                 value="{{ $q }}"
                 class="form-control"
-                placeholder="Rechercher par nom, prénom ou matricule..."
+                placeholder="Rechercher par nom, prénom, matricule ou e-mail..."
                 aria-label="Recherche étudiant"
             >
             <button type="submit" class="btn btn-primary">Rechercher</button>

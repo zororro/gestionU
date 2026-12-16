@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 class EtudiantController extends Controller
 {
     /**
-     * Liste des étudiants avec recherche par nom, prénom ou matricule.
+     * Liste des étudiants avec recherche par nom, prénom, matricule ou e-mail.
      */
     public function index(Request $request): View
     {
@@ -25,7 +25,8 @@ class EtudiantController extends Controller
                 $query->where(function ($subQuery) use ($q) {
                     $subQuery->where('nom', 'like', "%{$q}%")
                         ->orWhere('prenom', 'like', "%{$q}%")
-                        ->orWhere('matricule', 'like', "%{$q}%");
+                        ->orWhere('matricule', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%");
                 });
             })
             ->orderBy('nom')
