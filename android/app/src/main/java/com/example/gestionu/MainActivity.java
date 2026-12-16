@@ -88,7 +88,7 @@ public class MainActivity extends AppCompatActivity {
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setTitle("gestionU");
-        toolbar.setSubtitle("Gestion universitaire");
+        toolbar.setSubtitle("Portail universitaire • " + getAcademicYear());
 
         contentFrame = findViewById(R.id.contentFrame);
         bottomNavigation = findViewById(R.id.bottomNavigation);
@@ -109,16 +109,16 @@ public class MainActivity extends AppCompatActivity {
     private void addNavigationItems() {
         Menu menu = bottomNavigation.getMenu();
         menu.add(Menu.NONE, TAB_HOME, Menu.NONE, "Accueil")
-                .setIcon(android.R.drawable.ic_menu_view)
+                .setIcon(R.drawable.ic_nav_home)
                 .setCheckable(true);
         menu.add(Menu.NONE, TAB_SEARCH, Menu.NONE, "Recherche")
-                .setIcon(android.R.drawable.ic_menu_search)
+                .setIcon(R.drawable.ic_nav_search)
                 .setCheckable(true);
         menu.add(Menu.NONE, TAB_FILIERES, Menu.NONE, "Filières")
-                .setIcon(android.R.drawable.ic_menu_sort_by_size)
+                .setIcon(R.drawable.ic_nav_filieres)
                 .setCheckable(true);
         menu.add(Menu.NONE, TAB_ACCOUNT, Menu.NONE, "Compte")
-                .setIcon(android.R.drawable.ic_menu_myplaces)
+                .setIcon(R.drawable.ic_nav_account)
                 .setCheckable(true);
     }
 
@@ -162,14 +162,18 @@ public class MainActivity extends AppCompatActivity {
 
         LinearLayout rowOne = new LinearLayout(this);
         rowOne.setOrientation(LinearLayout.HORIZONTAL);
-        rowOne.addView(createStatCard("Étudiants", studentCount, studentHint,
-                R.drawable.ic_stat_students, R.color.primary_badge_bg, R.color.primary_blue),
+        View studentsStatCard = createStatCard("Étudiants", studentCount, studentHint,
+                R.drawable.ic_stat_students, R.color.primary_badge_bg, R.color.primary_blue);
+        studentsStatCard.setOnClickListener(v -> selectTab(TAB_SEARCH));
+        rowOne.addView(studentsStatCard,
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams rightColOne = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         rightColOne.leftMargin = dp(12);
-        rowOne.addView(createStatCard("Filières", filiereCount, filiereHint,
-                R.drawable.ic_stat_filieres, R.color.info_bg, R.color.info_text), rightColOne);
+        View filieresStatCard = createStatCard("Filières", filiereCount, filiereHint,
+                R.drawable.ic_stat_filieres, R.color.info_bg, R.color.info_text);
+        filieresStatCard.setOnClickListener(v -> selectTab(TAB_FILIERES));
+        rowOne.addView(filieresStatCard, rightColOne);
         page.addView(rowOne);
 
         LinearLayout rowTwo = new LinearLayout(this);
@@ -178,14 +182,20 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         rowTwoParams.topMargin = dp(2);
         rowTwo.setLayoutParams(rowTwoParams);
-        rowTwo.addView(createStatCard("Enseignants", teacherCount, teacherHint,
-                R.drawable.ic_stat_teachers, R.color.success_bg, R.color.success_text),
+        View teachersStatCard = createStatCard("Enseignants", teacherCount, teacherHint,
+                R.drawable.ic_stat_teachers, R.color.success_bg, R.color.success_text);
+        teachersStatCard.setOnClickListener(v -> openProtectedListDialog(
+                "Enseignants", "/enseignants", true));
+        rowTwo.addView(teachersStatCard,
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams rightColTwo = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         rightColTwo.leftMargin = dp(12);
-        rowTwo.addView(createStatCard("Cours", courseCount, courseHint,
-                R.drawable.ic_stat_courses, R.color.purple_bg, R.color.purple_text), rightColTwo);
+        View coursesStatCard = createStatCard("Cours", courseCount, courseHint,
+                R.drawable.ic_stat_courses, R.color.purple_bg, R.color.purple_text);
+        coursesStatCard.setOnClickListener(v -> openProtectedListDialog(
+                "Cours", "/cours", false));
+        rowTwo.addView(coursesStatCard, rightColTwo);
         page.addView(rowTwo);
 
         TextView statsNotice = createStatus("");
@@ -300,20 +310,31 @@ public class MainActivity extends AppCompatActivity {
 
         String token = getToken();
         if (token != null) {
-            page.addView(createActionButton("Ajouter un étudiant",
-                    v -> showStudentEditor(this, token, null, () -> showTab(TAB_SEARCH))));
+            MaterialButton addStudentBtn = createActionButton("+ Ajouter un étudiant",
+                    v -> showStudentEditor(this, token, null, () -> showTab(TAB_SEARCH)));
+            addStudentBtn.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+            page.addView(addStudentBtn);
         }
+
+        MaterialCardView searchCard = createCard();
+        LinearLayout.LayoutParams searchCardParams = (LinearLayout.LayoutParams) searchCard.getLayoutParams();
+        searchCardParams.topMargin = dp(10);
+        searchCard.setLayoutParams(searchCardParams);
 
         LinearLayout searchRow = new LinearLayout(this);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
         EditText searchInput = createInput("Nom, prénom, matricule ou e-mail", InputType.TYPE_CLASS_TEXT);
-        searchRow.addView(searchInput, new LinearLayout.LayoutParams(0, dp(54), 1f));
-        MaterialButton searchButton = createActionButton("Rechercher", null);
+        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        searchInput.setLayoutParams(inputParams);
+        searchRow.addView(searchInput);
+        MaterialButton searchButton = createActionButton("Chercher", null);
         LinearLayout.LayoutParams searchButtonParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(54));
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(46));
         searchButtonParams.leftMargin = dp(8);
         searchRow.addView(searchButton, searchButtonParams);
-        page.addView(searchRow);
+        searchCard.addView(searchRow);
+        page.addView(searchCard);
 
         ProgressBar loading = createProgressBar();
         loading.setVisibility(View.GONE);
@@ -332,7 +353,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (token == null) {
             showLoginPrompt(page);
-            searchRow.setVisibility(View.GONE);
+            searchCard.setVisibility(View.GONE);
         } else {
             searchButton.setOnClickListener(v -> {
                 currentQuery = searchInput.getText().toString().trim();
@@ -403,11 +424,32 @@ public class MainActivity extends AppCompatActivity {
         if (token != null) {
             MaterialCardView profileCard = createCard();
             LinearLayout profile = createColumn();
-            addText(profile, getPreferences().getString(KEY_NAME, "Utilisateur"), 20, color(R.color.text_main), true);
+            TextView sessionBadge = new TextView(this);
+            sessionBadge.setText("Session active • Sanctum");
+            sessionBadge.setTextSize(12);
+            sessionBadge.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            sessionBadge.setTextColor(color(R.color.success_text));
+            GradientDrawable badgeBg = new GradientDrawable();
+            badgeBg.setCornerRadius(dp(12));
+            badgeBg.setColor(color(R.color.success_bg));
+            sessionBadge.setBackground(badgeBg);
+            sessionBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
+            LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            badgeParams.bottomMargin = dp(10);
+            profile.addView(sessionBadge, badgeParams);
+
+            addText(profile, getPreferences().getString(KEY_NAME, "Utilisateur"), 21, color(R.color.text_main), true);
             addText(profile, getPreferences().getString(KEY_EMAIL, ""), 14, color(R.color.text_muted), false);
             profileCard.addView(profile);
             page.addView(profileCard);
-            page.addView(createActionButton("Se déconnecter", v -> performLogout(token)));
+
+            MaterialButton logoutBtn = createActionButton("Se déconnecter", v -> performLogout(token));
+            logoutBtn.setBackgroundTintList(ColorStateList.valueOf(color(R.color.error_bg)));
+            logoutBtn.setTextColor(color(R.color.error_text));
+            logoutBtn.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+            page.addView(logoutBtn);
             return wrapPage(page);
         }
 
@@ -767,11 +809,31 @@ public class MainActivity extends AppCompatActivity {
         JSONObject filiere = student.optJSONObject("filiere");
         String filiereName = filiere == null ? "Filière non renseignée" : clean(filiere.optString("nom"));
         addText(details, clean(student.optString("nom")) + " " + clean(student.optString("prenom")),
-                17, color(R.color.text_main), true);
-        addText(details, "Matricule  " + clean(student.optString("matricule")), 13,
-                color(R.color.primary_blue), true);
-        addText(details, filiereName, 14, color(R.color.text_muted), false);
+                16, color(R.color.text_main), true);
+
+        TextView matriculeBadge = new TextView(this);
+        matriculeBadge.setText(clean(student.optString("matricule")));
+        matriculeBadge.setTextSize(12);
+        matriculeBadge.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        matriculeBadge.setTextColor(color(R.color.primary_blue));
+        GradientDrawable matriculeBg = new GradientDrawable();
+        matriculeBg.setCornerRadius(dp(10));
+        matriculeBg.setColor(color(R.color.primary_badge_bg));
+        matriculeBadge.setBackground(matriculeBg);
+        matriculeBadge.setPadding(dp(8), dp(2), dp(8), dp(2));
+        LinearLayout.LayoutParams mParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        mParams.topMargin = dp(2);
+        mParams.bottomMargin = dp(4);
+        details.addView(matriculeBadge, mParams);
+
+        addText(details, filiereName, 13, color(R.color.text_muted), false);
         row.addView(details);
+
+        ImageView chevron = new ImageView(this);
+        chevron.setImageResource(R.drawable.ic_chevron_right);
+        row.addView(chevron, new LinearLayout.LayoutParams(dp(20), dp(20)));
+
         card.addView(row);
         card.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, DetailActivity.class);
@@ -785,14 +847,108 @@ public class MainActivity extends AppCompatActivity {
     private MaterialCardView createFiliereCard(JSONObject filiere) {
         MaterialCardView card = createCard();
         LinearLayout details = createColumn();
+
+        TextView codeBadge = new TextView(this);
+        codeBadge.setText(clean(filiere.optString("code")));
+        codeBadge.setTextSize(12);
+        codeBadge.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        codeBadge.setTextColor(color(R.color.primary_blue));
+        GradientDrawable codeBg = new GradientDrawable();
+        codeBg.setCornerRadius(dp(10));
+        codeBg.setColor(color(R.color.primary_badge_bg));
+        codeBadge.setBackground(codeBg);
+        codeBadge.setPadding(dp(10), dp(3), dp(10), dp(3));
+        LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        codeParams.bottomMargin = dp(8);
+        details.addView(codeBadge, codeParams);
+
         addText(details, clean(filiere.optString("nom")), 18, color(R.color.text_main), true);
-        addText(details, clean(filiere.optString("code")), 13, color(R.color.primary_blue), true);
         String description = clean(filiere.optString("description", ""));
         if (!description.isEmpty()) {
             addText(details, description, 14, color(R.color.text_muted), false);
         }
         card.addView(details);
         return card;
+    }
+
+    private void openProtectedListDialog(String title, String endpoint, boolean isTeacher) {
+        String token = getToken();
+        if (token == null) {
+            Toast.makeText(this, "Connectez-vous pour consulter les " + title.toLowerCase() + ".",
+                    Toast.LENGTH_LONG).show();
+            selectTab(TAB_ACCOUNT);
+            return;
+        }
+        Toast.makeText(this, "Chargement des " + title.toLowerCase() + "…", Toast.LENGTH_SHORT).show();
+        executor.execute(() -> {
+            try {
+                ApiResponse response = request("GET", API_BASE + endpoint, token, null);
+                JSONObject json = new JSONObject(response.body);
+                JSONArray data = json.optJSONArray("data");
+                mainHandler.post(() -> {
+                    if (response.code == 401) {
+                        sessionExpired();
+                        selectTab(TAB_ACCOUNT);
+                        return;
+                    }
+                    if (response.code < 200 || response.code >= 300 || data == null) {
+                        Toast.makeText(this, responseMessage(json,
+                                "Impossible de charger les " + title.toLowerCase() + "."),
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if (data.length() == 0) {
+                        new AlertDialog.Builder(this)
+                                .setTitle(title)
+                                .setMessage("Aucun élément enregistré pour le moment.")
+                                .setPositiveButton("Fermer", null)
+                                .show();
+                        return;
+                    }
+                    StringBuilder summary = new StringBuilder();
+                    for (int i = 0; i < data.length(); i++) {
+                        JSONObject item = data.optJSONObject(i);
+                        if (item == null) {
+                            continue;
+                        }
+                        if (i > 0) {
+                            summary.append("\n\n");
+                        }
+                        if (isTeacher) {
+                            summary.append("• ")
+                                    .append(clean(item.optString("prenom"))).append(" ")
+                                    .append(clean(item.optString("nom")))
+                                    .append("\n  Spécialité : ").append(clean(item.optString("specialite")))
+                                    .append("\n  E-mail : ").append(clean(item.optString("email")));
+                        } else {
+                            JSONObject f = item.optJSONObject("filiere");
+                            JSONObject e = item.optJSONObject("enseignant");
+                            summary.append("• [").append(clean(item.optString("code"))).append("] ")
+                                    .append(clean(item.optString("intitule")))
+                                    .append(" (").append(item.optInt("volume_horaire", 0)).append("h)");
+                            if (f != null) {
+                                summary.append("\n  Filière : ").append(clean(f.optString("nom")));
+                            }
+                            if (e != null) {
+                                summary.append("\n  Enseignant : ")
+                                        .append(clean(e.optString("prenom"))).append(" ")
+                                        .append(clean(e.optString("nom")));
+                            }
+                        }
+                    }
+                    new AlertDialog.Builder(this)
+                            .setTitle(title + " (" + data.length() + ")")
+                            .setMessage(summary.toString())
+                            .setPositiveButton("Fermer", null)
+                            .show();
+                });
+            } catch (Exception exception) {
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Réseau indisponible. Vérifiez que le serveur Laravel est lancé.",
+                        Toast.LENGTH_LONG).show());
+            }
+        });
     }
 
     private View createStatCard(
