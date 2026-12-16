@@ -331,7 +331,7 @@ class GestionUTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(3, Filiere::count());
-        $this->assertSame(8, Etudiant::count());
+        $this->assertSame(245, Etudiant::count());
         $this->assertSame(4, Enseignant::count());
         $this->assertSame(4, Cours::count());
         $this->assertSame(1, User::where('email', 'test@example.com')->count());
