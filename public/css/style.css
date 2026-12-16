@@ -1,19 +1,23 @@
-/* Thème global gestionU - mêmes couleurs et police partout */
+/* Thème global gestionU - tons crème, beige, sauge et verre dépoli */
 :root {
-    --primary: #ff7900;
-    --primary-hover: #e06800;
-    --primary-secondary: #ffa43a;
-    --primary-light: #fff0df;
-    --accent: #14264b;
-    --bg-page: #f7f8fc;
-    --bg-card: #ffffff;
-    --text-main: #263449;
-    --text-muted: #5b687c;
-    --border-color: #e2e8f0;
-    --success-bg: #dcfce7;
-    --success-text: #166534;
-    --error-bg: #fee2e2;
-    --error-text: #991b1b;
+    --primary: #4a5543;
+    --primary-hover: #3b4435;
+    --primary-secondary: #7c8b70;
+    --primary-light: #f7f5f0;
+    --accent: #b3a580;
+    --accent-hover: #9f916c;
+    --bg-page: #edeae3;
+    --bg-card: rgba(255, 255, 255, 0.55);
+    --text-main: #2f342b;
+    --text-muted: #66685f;
+    --text-subtle: #8a8b82;
+    --border-color: rgba(255, 255, 255, 0.6);
+    --border-soft: rgba(124, 139, 112, 0.22);
+    --glass-shadow: 0 10px 30px rgba(47, 52, 43, 0.08);
+    --success-bg: #e5efe1;
+    --success-text: #2f4b28;
+    --error-bg: #f6e4e1;
+    --error-text: #8c2f27;
     --font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
@@ -25,7 +29,8 @@
 
 body {
     font-family: var(--font-family);
-    background-color: var(--bg-page);
+    background: radial-gradient(circle at top left, #f7f5f0 0%, #edeae3 55%, #e5e1d7 100%);
+    background-attachment: fixed;
     color: var(--text-main);
     line-height: 1.6;
     min-height: 100vh;
@@ -38,7 +43,7 @@ body {
     background-color: var(--primary);
     color: #ffffff;
     padding: 0.75rem 1.25rem;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+    box-shadow: 0 4px 18px rgba(47, 52, 43, 0.14);
 }
 
 .navbar-container {
@@ -72,10 +77,10 @@ body {
 }
 
 .nav-link {
-    color: #fff0df;
+    color: #edeae3;
     text-decoration: none;
     padding: 0.45rem 0.7rem;
-    border-radius: 6px;
+    border-radius: 10px;
     font-size: 0.95rem;
     font-weight: 500;
     transition: background-color 0.2s, color 0.2s;
@@ -83,7 +88,7 @@ body {
 
 .nav-link:hover,
 .nav-link.active {
-    background-color: rgba(255, 255, 255, 0.2);
+    background-color: rgba(255, 255, 255, 0.16);
     color: #ffffff;
 }
 
@@ -93,7 +98,7 @@ body {
 .btn:focus-visible,
 .text-link:focus-visible,
 .student-card:focus-visible {
-    outline: 3px solid var(--primary-secondary);
+    outline: 3px solid var(--accent);
     outline-offset: 3px;
 }
 
@@ -105,11 +110,11 @@ body {
 
 .navbar-search input {
     padding: 0.4rem 0.65rem;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 10px;
     font-family: var(--font-family);
     font-size: 0.9rem;
-    background-color: rgba(255, 255, 255, 0.95);
+    background-color: rgba(247, 245, 240, 0.95);
     color: var(--text-main);
     width: 185px;
 }
@@ -117,21 +122,21 @@ body {
 .navbar-search button {
     padding: 0.42rem 0.75rem;
     background-color: var(--accent);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 6px;
+    color: var(--text-main);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 10px;
     font-family: var(--font-family);
     font-size: 0.9rem;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
 }
 
 .navbar-search button:hover {
-    background-color: #1e3566;
+    background-color: var(--accent-hover);
 }
 
 .nav-user {
-    color: var(--primary-light);
+    color: #edeae3;
     font-size: 0.9rem;
     font-weight: 600;
     padding: 0 0.25rem;
@@ -163,11 +168,13 @@ body {
 }
 
 .card {
-    background-color: var(--bg-card);
+    background: var(--bg-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--border-color);
-    border-radius: 18px;
+    border-radius: 22px;
     padding: 1.5rem;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    box-shadow: var(--glass-shadow);
     margin-bottom: 1.25rem;
 }
 
@@ -212,21 +219,22 @@ p {
 }
 
 .btn-secondary {
-    background-color: #e2e8f0;
+    background-color: var(--accent);
     color: var(--text-main);
 }
 
 .btn-secondary:hover {
-    background-color: #cbd5e1;
+    background-color: var(--accent-hover);
 }
 
 .btn-light {
-    background-color: rgba(255, 255, 255, 0.94);
+    background-color: rgba(247, 245, 240, 0.95);
     color: var(--primary);
+    border: 1px solid rgba(255, 255, 255, 0.65);
 }
 
 .btn-light:hover {
-    background-color: var(--primary-light);
+    background-color: #ffffff;
 }
 
 .btn-sm {
@@ -286,18 +294,18 @@ p {
 .form-control {
     width: 100%;
     padding: 0.6rem 0.75rem;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
     font-family: var(--font-family);
     font-size: 0.95rem;
     color: var(--text-main);
-    background-color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.85);
 }
 
 .form-control:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.18);
+    border-color: var(--primary-secondary);
+    box-shadow: 0 0 0 3px rgba(124, 139, 112, 0.22);
 }
 
 .field-error {
@@ -333,12 +341,12 @@ table {
 th, td {
     padding: 0.75rem 0.85rem;
     text-align: left;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--border-soft);
     white-space: nowrap;
 }
 
 th {
-    background-color: #f8fafc;
+    background-color: rgba(247, 245, 240, 0.75);
     color: var(--primary);
     font-weight: 700;
     font-size: 0.85rem;
@@ -347,7 +355,7 @@ th {
 }
 
 tr:hover td {
-    background-color: #f8fafc;
+    background-color: rgba(247, 245, 240, 0.65);
 }
 
 /* Grille accueil & détails */
@@ -359,16 +367,17 @@ tr:hover td {
 }
 
 .stat-box {
-    background-color: #f8fafc;
+    background: var(--bg-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--border-color);
-    border-left: 4px solid var(--primary);
-    border-radius: 8px;
+    border-radius: 22px;
     padding: 1rem 1.25rem;
 }
 
 .stat-value {
-    font-size: 1.75rem;
-    font-weight: 700;
+    font-size: 2rem;
+    font-weight: 800;
     color: var(--primary);
 }
 
@@ -396,7 +405,7 @@ tr:hover td {
 
 .badge {
     display: inline-block;
-    background-color: var(--primary-light);
+    background-color: rgba(124, 139, 112, 0.18);
     color: var(--primary);
     padding: 0.2rem 0.55rem;
     border-radius: 999px;
@@ -416,8 +425,8 @@ tr:hover td {
     padding: clamp(1.5rem, 5vw, 3.25rem);
     border-radius: 22px;
     color: #ffffff;
-    background: linear-gradient(120deg, #ff7900, #ffa43a);
-    box-shadow: 0 16px 36px rgba(255, 121, 0, 0.22);
+    background: linear-gradient(125deg, #4a5543 0%, #7c8b70 100%);
+    box-shadow: 0 16px 36px rgba(74, 85, 67, 0.2);
 }
 
 .home-hero-content {
@@ -430,14 +439,14 @@ tr:hover td {
 .eyebrow {
     display: block;
     margin-bottom: 0.5rem;
-    color: var(--primary);
+    color: var(--primary-secondary);
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.13em;
 }
 
 .home-hero .eyebrow {
-    color: #fff0df;
+    color: #edeae3;
 }
 
 .home-hero h1 {
@@ -448,12 +457,12 @@ tr:hover td {
 }
 
 .home-hero h1 span {
-    color: #14264b;
+    color: #edeae3;
 }
 
 .home-hero p {
     max-width: 570px;
-    color: #fff8f0;
+    color: #f7f5f0;
 }
 
 .home-hero .actions-row {
@@ -480,11 +489,12 @@ tr:hover td {
     align-items: center;
     gap: 1rem;
     min-height: 104px;
-    border: 1px solid #e2e8f0;
-    border-left: 4px solid var(--primary);
-    border-radius: 14px;
-    background: #ffffff;
-    box-shadow: 0 5px 16px rgba(15, 23, 42, 0.04);
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
+    background: var(--bg-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--glass-shadow);
 }
 
 .stat-icon {
@@ -494,7 +504,7 @@ tr:hover td {
     height: 46px;
     place-items: center;
     border-radius: 14px;
-    background: var(--primary-light);
+    background: rgba(124, 139, 112, 0.18);
     color: var(--primary);
     font-size: 1.65rem;
     font-weight: 700;
@@ -543,9 +553,12 @@ tr:hover td {
     gap: 0.85rem;
     min-width: 0;
     padding: 1rem;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
+    background: var(--bg-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--glass-shadow);
     color: var(--text-main);
     text-decoration: none;
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
@@ -554,7 +567,7 @@ tr:hover td {
 .student-card:hover {
     transform: translateY(-2px);
     border-color: var(--primary-secondary);
-    box-shadow: 0 9px 22px rgba(255, 121, 0, 0.12);
+    box-shadow: 0 12px 26px rgba(74, 85, 67, 0.12);
 }
 
 .student-avatar {
@@ -564,7 +577,7 @@ tr:hover td {
     height: 46px;
     place-items: center;
     border-radius: 50%;
-    background: var(--primary-light);
+    background: rgba(124, 139, 112, 0.2);
     color: var(--primary);
     font-weight: 800;
 }
@@ -599,9 +612,12 @@ tr:hover td {
 
 .empty-state {
     padding: 1.25rem;
-    border: 1px dashed var(--border-color);
-    border-radius: 14px;
-    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
+    background: var(--bg-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--glass-shadow);
     color: var(--text-muted);
 }
 
@@ -616,16 +632,18 @@ tr:hover td {
     flex-direction: column;
     align-items: flex-start;
     padding: 1.25rem;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    background: #ffffff;
-    box-shadow: 0 5px 16px rgba(15, 23, 42, 0.04);
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
+    background: var(--bg-card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--glass-shadow);
     transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .filiere-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 14px 28px rgba(74, 85, 67, 0.12);
 }
 
 .filiere-card h2 {
@@ -655,14 +673,14 @@ tr:hover td {
     border: 4px solid #ffffff;
     border-radius: 50%;
     object-fit: cover;
-    box-shadow: 0 8px 24px rgba(255, 121, 0, 0.18);
+    box-shadow: 0 8px 24px rgba(74, 85, 67, 0.16);
 }
 
 .photo-form {
     max-width: 460px;
     margin-top: 1.25rem;
     padding-top: 1.25rem;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--border-soft);
 }
 
 .photo-form .form-control {
@@ -687,10 +705,10 @@ tr:hover td {
     display: inline-block;
     padding: 0.35rem 0.7rem;
     border: 1px solid var(--border-color);
-    border-radius: 6px;
+    border-radius: 10px;
     text-decoration: none;
     color: var(--primary);
-    background-color: #ffffff;
+    background-color: var(--bg-card);
     font-size: 0.9rem;
 }
 
@@ -703,7 +721,8 @@ tr:hover td {
 
 /* Pied de page */
 .footer {
-    background-color: #ffffff;
+    background-color: rgba(247, 245, 240, 0.75);
+    backdrop-filter: blur(10px);
     border-top: 1px solid var(--border-color);
     text-align: center;
     padding: 1rem;
@@ -747,7 +766,7 @@ tr:hover td {
 
     .navbar-menu-toggle:focus-visible + .navbar-links,
     .navbar-menu-toggle:focus-visible ~ .navbar-menu-button {
-        outline: 3px solid var(--primary-secondary);
+        outline: 3px solid var(--accent);
         outline-offset: 3px;
     }
 
