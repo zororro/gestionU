@@ -1,26 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary_blue">#1E3A8A</color>
-    <color name="primary_dark">#0F2766</color>
-    <color name="primary_hover">#1D4ED8</color>
-    <color name="accent_blue">#2563EB</color>
-    <color name="primary_soft">#EFF6FF</color>
-    <color name="primary_badge_bg">#DBEAFE</color>
-    <color name="bg_page">#F1F5F9</color>
+    <color name="primary_orange">#FF7900</color>
+    <color name="primary_orange_dark">#E06800</color>
+    <color name="orange_secondary">#FFA43A</color>
+    <color name="orange_light">#FFF0DF</color>
+    <color name="navy_accent">#14264B</color>
+    <color name="navy_soft">#EAEEF6</color>
+    <color name="bg_page">#F7F8FC</color>
     <color name="surface_card">#FFFFFF</color>
-    <color name="text_main">#0F172A</color>
-    <color name="text_muted">#475569</color>
-    <color name="border_color">#CBD5E1</color>
-    <color name="toolbar_subtitle">#DBEAFE</color>
+    <color name="text_main">#263449</color>
+    <color name="text_muted">#5B687C</color>
+    <color name="border_color">#E2E8F0</color>
+    <color name="orange_border">#FFD2A6</color>
+    <color name="toolbar_subtitle">#FFF0DF</color>
     <color name="white">#FFFFFF</color>
     <color name="success_bg">#DCFCE7</color>
     <color name="success_text">#166534</color>
-    <color name="info_bg">#E0F2FE</color>
-    <color name="info_text">#0369A1</color>
-    <color name="purple_bg">#EDE9FE</color>
-    <color name="purple_text">#5B21B6</color>
-    <color name="warning_bg">#FEF3C7</color>
-    <color name="warning_text">#92400E</color>
     <color name="error_bg">#FEE2E2</color>
     <color name="error_text">#991B1B</color>
 </resources>

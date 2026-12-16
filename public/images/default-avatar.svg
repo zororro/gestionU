@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Étudiant">
-  <rect width="160" height="160" rx="80" fill="#dbeafe"/>
-  <circle cx="80" cy="58" r="30" fill="#1e3a8a"/>
-  <path d="M28 150c4-38 25-58 52-58s48 20 52 58" fill="#1e3a8a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Avatar par défaut">
+  <rect width="160" height="160" rx="80" fill="#fff0df"/>
+  <circle cx="80" cy="58" r="30" fill="#ff7900"/>
+  <path d="M28 150c4-38 25-58 52-58s48 20 52 58" fill="#ff7900"/>
 </svg>

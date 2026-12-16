@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/primary_blue"
+    android:background="@color/primary_orange"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -11,7 +11,7 @@
         android:id="@+id/detailToolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/primary_blue"
+        android:background="@color/primary_orange"
         android:elevation="4dp"
         app:subtitle="Fiche étudiant"
         app:subtitleTextColor="@color/toolbar_subtitle"
@@ -61,12 +61,12 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:background="@color/primary_badge_bg"
+                        android:background="@color/orange_light"
                         android:paddingLeft="12dp"
                         android:paddingTop="4dp"
                         android:paddingRight="12dp"
                         android:paddingBottom="4dp"
-                        android:textColor="@color/primary_blue"
+                        android:textColor="@color/primary_orange"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -85,7 +85,7 @@
                         android:layout_marginTop="14dp"
                         android:text="Prendre une photo"
                         android:textAllCaps="false"
-                        app:backgroundTint="@color/primary_blue"
+                        app:backgroundTint="@color/primary_orange"
                         app:cornerRadius="14dp"
                         app:icon="@android:drawable/ic_menu_camera"
                         app:iconGravity="textStart" />
@@ -96,7 +96,9 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:indeterminate="true"
-                        android:visibility="gone" />
+                        android:visibility="gone"
+                        app:indicatorColor="@color/primary_orange"
+                        app:trackColor="@color/orange_light" />
 
                     <LinearLayout
                         android:id="@+id/photoActions"
@@ -113,7 +115,7 @@
                             android:layout_weight="1"
                             android:text="Envoyer"
                             android:textAllCaps="false"
-                            app:backgroundTint="@color/primary_blue"
+                            app:backgroundTint="@color/primary_orange"
                             app:cornerRadius="14dp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -124,10 +126,10 @@
                             android:layout_weight="1"
                             android:text="Reprendre"
                             android:textAllCaps="false"
-                            android:textColor="@color/primary_blue"
-                            app:backgroundTint="@color/primary_soft"
+                            android:textColor="@color/navy_accent"
+                            app:backgroundTint="@color/orange_light"
                             app:cornerRadius="14dp"
-                            app:strokeColor="@color/border_color"
+                            app:strokeColor="@color/orange_border"
                             app:strokeWidth="1dp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -154,7 +156,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Informations personnelles"
-                        android:textColor="@color/primary_blue"
+                        android:textColor="@color/navy_accent"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -258,10 +260,10 @@
                             android:layout_weight="1"
                             android:text="Retour"
                             android:textAllCaps="false"
-                            android:textColor="@color/primary_blue"
-                            app:backgroundTint="@color/primary_soft"
+                            android:textColor="@color/navy_accent"
+                            app:backgroundTint="@color/orange_light"
                             app:cornerRadius="14dp"
-                            app:strokeColor="@color/border_color"
+                            app:strokeColor="@color/orange_border"
                             app:strokeWidth="1dp" />
 
                         <com.google.android.material.button.MaterialButton
@@ -272,7 +274,7 @@
                             android:layout_weight="1"
                             android:text="Modifier"
                             android:textAllCaps="false"
-                            app:backgroundTint="@color/accent_blue"
+                            app:backgroundTint="@color/primary_orange"
                             app:cornerRadius="14dp" />
                     </LinearLayout>
                 </LinearLayout>

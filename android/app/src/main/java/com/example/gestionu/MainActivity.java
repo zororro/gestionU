@@ -168,7 +168,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout rowOne = new LinearLayout(this);
         rowOne.setOrientation(LinearLayout.HORIZONTAL);
         View studentsStatCard = createStatCard("Étudiants", studentCount, studentHint,
-                R.drawable.ic_stat_students, R.color.primary_badge_bg, R.color.primary_blue);
+                R.drawable.ic_stat_students, R.color.orange_light, R.color.primary_orange);
         studentsStatCard.setOnClickListener(v -> selectTab(TAB_SEARCH));
         rowOne.addView(studentsStatCard,
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -176,7 +176,7 @@ public class MainActivity extends AppCompatActivity {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         rightColOne.leftMargin = dp(12);
         View filieresStatCard = createStatCard("Filières", filiereCount, filiereHint,
-                R.drawable.ic_stat_filieres, R.color.info_bg, R.color.info_text);
+                R.drawable.ic_stat_filieres, R.color.orange_light, R.color.primary_orange);
         filieresStatCard.setOnClickListener(v -> selectTab(TAB_FILIERES));
         rowOne.addView(filieresStatCard, rightColOne);
         page.addView(rowOne);
@@ -188,7 +188,7 @@ public class MainActivity extends AppCompatActivity {
         rowTwoParams.topMargin = dp(2);
         rowTwo.setLayoutParams(rowTwoParams);
         View teachersStatCard = createStatCard("Enseignants", teacherCount, teacherHint,
-                R.drawable.ic_stat_teachers, R.color.success_bg, R.color.success_text);
+                R.drawable.ic_stat_teachers, R.color.navy_soft, R.color.navy_accent);
         teachersStatCard.setOnClickListener(v -> openProtectedListDialog(
                 "Enseignants", "/enseignants", true));
         rowTwo.addView(teachersStatCard,
@@ -197,7 +197,7 @@ public class MainActivity extends AppCompatActivity {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         rightColTwo.leftMargin = dp(12);
         View coursesStatCard = createStatCard("Cours", courseCount, courseHint,
-                R.drawable.ic_stat_courses, R.color.purple_bg, R.color.purple_text);
+                R.drawable.ic_stat_courses, R.color.orange_light, R.color.primary_orange);
         coursesStatCard.setOnClickListener(v -> openProtectedListDialog(
                 "Cours", "/cours", false));
         rowTwo.addView(coursesStatCard, rightColTwo);
@@ -220,9 +220,9 @@ public class MainActivity extends AppCompatActivity {
         quickActions.addView(btnGoSearch);
 
         MaterialButton btnGoFilieres = createActionButton("Voir les filières", v -> selectTab(TAB_FILIERES));
-        btnGoFilieres.setBackgroundTintList(ColorStateList.valueOf(color(R.color.white)));
-        btnGoFilieres.setTextColor(color(R.color.primary_blue));
-        btnGoFilieres.setStrokeColor(ColorStateList.valueOf(color(R.color.border_color)));
+        btnGoFilieres.setBackgroundTintList(ColorStateList.valueOf(color(R.color.orange_light)));
+        btnGoFilieres.setTextColor(color(R.color.navy_accent));
+        btnGoFilieres.setStrokeColor(ColorStateList.valueOf(color(R.color.orange_border)));
         btnGoFilieres.setStrokeWidth(dp(1));
         LinearLayout.LayoutParams btnFiliereParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
         btnFiliereParams.leftMargin = dp(10);
@@ -464,7 +464,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout form = createColumn();
         formCard.addView(form);
         page.addView(formCard);
-        addText(form, registerMode ? "Créer un compte" : "Connexion", 21, color(R.color.primary_blue), true);
+        addText(form, registerMode ? "Créer un compte" : "Connexion", 21, color(R.color.primary_orange), true);
 
         EditText nameInput = null;
         if (registerMode) {
@@ -495,8 +495,8 @@ public class MainActivity extends AppCompatActivity {
 
         MaterialButton toggle = createActionButton(
                 registerMode ? "J'ai déjà un compte" : "Créer un compte", null);
-        toggle.setBackgroundTintList(ColorStateList.valueOf(color(R.color.bg_page)));
-        toggle.setTextColor(color(R.color.primary_blue));
+        toggle.setBackgroundTintList(ColorStateList.valueOf(color(R.color.orange_light)));
+        toggle.setTextColor(color(R.color.navy_accent));
         form.addView(toggle);
         toggle.setOnClickListener(v -> {
             registerMode = !registerMode;
@@ -826,10 +826,10 @@ public class MainActivity extends AppCompatActivity {
         matriculeBadge.setText(clean(student.optString("matricule")));
         matriculeBadge.setTextSize(12);
         matriculeBadge.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        matriculeBadge.setTextColor(color(R.color.primary_blue));
+        matriculeBadge.setTextColor(color(R.color.primary_orange));
         GradientDrawable matriculeBg = new GradientDrawable();
         matriculeBg.setCornerRadius(dp(10));
-        matriculeBg.setColor(color(R.color.primary_badge_bg));
+        matriculeBg.setColor(color(R.color.orange_light));
         matriculeBadge.setBackground(matriculeBg);
         matriculeBadge.setPadding(dp(8), dp(2), dp(8), dp(2));
         LinearLayout.LayoutParams mParams = new LinearLayout.LayoutParams(
@@ -863,10 +863,10 @@ public class MainActivity extends AppCompatActivity {
         codeBadge.setText(clean(filiere.optString("code")));
         codeBadge.setTextSize(12);
         codeBadge.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        codeBadge.setTextColor(color(R.color.primary_blue));
+        codeBadge.setTextColor(color(R.color.primary_orange));
         GradientDrawable codeBg = new GradientDrawable();
         codeBg.setCornerRadius(dp(10));
-        codeBg.setColor(color(R.color.primary_badge_bg));
+        codeBg.setColor(color(R.color.orange_light));
         codeBadge.setBackground(codeBg);
         codeBadge.setPadding(dp(10), dp(3), dp(10), dp(3));
         LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(
@@ -971,6 +971,7 @@ public class MainActivity extends AppCompatActivity {
             int accentColorRes
     ) {
         MaterialCardView card = createCard();
+        card.setStrokeColor(color(R.color.orange_border));
         card.setCardElevation(dp(2));
         LinearLayout content = createColumn();
 
@@ -1034,7 +1035,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void addHeading(LinearLayout page, String title, String subtitle) {
-        addText(page, title, 26, color(R.color.primary_blue), true);
+        addText(page, title, 26, color(R.color.primary_orange), true);
         TextView description = addText(page, subtitle, 14, color(R.color.text_muted), false);
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) description.getLayoutParams();
         params.bottomMargin = dp(18);
@@ -1111,7 +1112,7 @@ public class MainActivity extends AppCompatActivity {
 
     private ProgressBar createProgressBar() {
         ProgressBar progress = new ProgressBar(this);
-        progress.setIndeterminateTintList(ColorStateList.valueOf(color(R.color.primary_blue)));
+        progress.setIndeterminateTintList(ColorStateList.valueOf(color(R.color.primary_orange)));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(32), dp(32));
         params.gravity = Gravity.CENTER_HORIZONTAL;
         params.topMargin = dp(10);
@@ -1140,7 +1141,7 @@ public class MainActivity extends AppCompatActivity {
         MaterialButton button = new MaterialButton(this);
         button.setText(label);
         button.setTextColor(color(R.color.white));
-        button.setBackgroundTintList(ColorStateList.valueOf(color(R.color.primary_blue)));
+        button.setBackgroundTintList(ColorStateList.valueOf(color(R.color.primary_orange)));
         button.setCornerRadius(dp(14));
         button.setAllCaps(false);
         button.setTextSize(14);

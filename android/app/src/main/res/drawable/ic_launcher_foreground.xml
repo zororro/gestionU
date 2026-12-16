@@ -4,25 +4,39 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Coiffe universitaire -->
+    <!-- Médaillon blanc centré dans la zone sûre -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,28 L80,40 L54,52 L28,40 Z" />
-    <!-- Bandeau sous la coiffe -->
+        android:pathData="M54,23 A31,31 0 1,0 54,85 A31,31 0 1,0 54,23 Z" />
+    <!-- Chapeau universitaire (bleu nuit) -->
     <path
-        android:fillColor="#DBEAFE"
-        android:pathData="M38,47.5 L38,59 C38,63.5 45.2,67 54,67 C62.8,67 70,63.5 70,59 L70,47.5 L54,55 Z" />
-    <!-- Pompon sur le côté -->
+        android:fillColor="#14264B"
+        android:pathData="M54,31 L76,40.5 L54,50 L32,40.5 Z" />
     <path
-        android:strokeColor="#FBBF24"
-        android:strokeWidth="2.4"
+        android:fillColor="#14264B"
+        android:pathData="M42,45.5 L42,52.5 C42,55.5 47.4,57.5 54,57.5 C60.6,57.5 66,55.5 66,52.5 L66,45.5 L54,50.5 Z" />
+    <!-- Pompon du chapeau (orange) -->
+    <path
+        android:strokeColor="#FF7900"
+        android:strokeWidth="2.1"
         android:strokeLineCap="round"
-        android:pathData="M75,42.5 L75,58" />
+        android:pathData="M71.5,42 L71.5,53" />
     <path
-        android:fillColor="#FBBF24"
-        android:pathData="M75,58 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
-    <!-- Socle U stylisé -->
+        android:fillColor="#FF7900"
+        android:pathData="M71.5,53 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+    <!-- Livre ouvert (orange et bleu nuit) -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M43,70 L47,70 L47,76 C47,78.8 49.8,81 54,81 C58.2,81 61,78.8 61,76 L61,70 L65,70 L65,76 C65,81 60.2,85 54,85 C47.8,85 43,81 43,76 Z" />
+        android:fillColor="#FF7900"
+        android:pathData="M33,60 C40,57.5 47.5,58.5 54,62 C60.5,58.5 68,57.5 75,60 L75,75.5 C67.5,73 60,74 54,77.5 C48,74 40.5,73 33,75.5 Z" />
+    <path
+        android:fillColor="#FFF0DF"
+        android:pathData="M35.5,58.8 C41.5,56.8 48,57.6 53.2,60.8 L53.2,73.5 C47.8,70.8 41.5,70 35.5,72 Z" />
+    <path
+        android:fillColor="#FFF0DF"
+        android:pathData="M72.5,58.8 C66.5,56.8 60,57.6 54.8,60.8 L54.8,73.5 C60.2,70.8 66.5,70 72.5,72 Z" />
+    <path
+        android:strokeColor="#14264B"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M54,60.8 L54,76.5" />
 </vector>

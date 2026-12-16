@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/primary_blue"
+    android:background="@color/primary_orange"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -11,7 +11,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/primary_blue"
+        android:background="@color/primary_orange"
         android:elevation="4dp"
         app:subtitleTextColor="@color/toolbar_subtitle"
         app:titleTextColor="@color/white" />
@@ -25,17 +25,17 @@
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/border_color" />
+        android:layout_height="2dp"
+        android:background="@color/primary_orange" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/orange_light"
         android:elevation="8dp"
         app:itemIconTint="@color/nav_item_colors"
-        app:itemRippleColor="@color/primary_badge_bg"
+        app:itemRippleColor="@color/orange_secondary"
         app:itemTextColor="@color/nav_item_colors"
         app:labelVisibilityMode="labeled" />
 

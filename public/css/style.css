@@ -1,13 +1,15 @@
 /* Thème global gestionU - mêmes couleurs et police partout */
 :root {
-    --primary: #1e3a8a;
-    --primary-hover: #1d4ed8;
-    --accent: #2563eb;
-    --bg-page: #f1f5f9;
+    --primary: #ff7900;
+    --primary-hover: #e06800;
+    --primary-secondary: #ffa43a;
+    --primary-light: #fff0df;
+    --accent: #14264b;
+    --bg-page: #f7f8fc;
     --bg-card: #ffffff;
-    --text-main: #0f172a;
-    --text-muted: #475569;
-    --border-color: #cbd5e1;
+    --text-main: #263449;
+    --text-muted: #5b687c;
+    --border-color: #e2e8f0;
     --success-bg: #dcfce7;
     --success-text: #166534;
     --error-bg: #fee2e2;
@@ -70,7 +72,7 @@ body {
 }
 
 .nav-link {
-    color: #e2e8f0;
+    color: #fff0df;
     text-decoration: none;
     padding: 0.45rem 0.7rem;
     border-radius: 6px;
@@ -81,7 +83,7 @@ body {
 
 .nav-link:hover,
 .nav-link.active {
-    background-color: rgba(255, 255, 255, 0.16);
+    background-color: rgba(255, 255, 255, 0.2);
     color: #ffffff;
 }
 
@@ -91,7 +93,7 @@ body {
 .btn:focus-visible,
 .text-link:focus-visible,
 .student-card:focus-visible {
-    outline: 3px solid #93c5fd;
+    outline: 3px solid var(--primary-secondary);
     outline-offset: 3px;
 }
 
@@ -125,11 +127,11 @@ body {
 }
 
 .navbar-search button:hover {
-    background-color: #3b82f6;
+    background-color: #1e3566;
 }
 
 .nav-user {
-    color: #bfdbfe;
+    color: var(--primary-light);
     font-size: 0.9rem;
     font-weight: 600;
     padding: 0 0.25rem;
@@ -224,7 +226,7 @@ p {
 }
 
 .btn-light:hover {
-    background-color: #dbeafe;
+    background-color: var(--primary-light);
 }
 
 .btn-sm {
@@ -294,8 +296,8 @@ p {
 
 .form-control:focus {
     outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(255, 121, 0, 0.18);
 }
 
 .field-error {
@@ -394,7 +396,7 @@ tr:hover td {
 
 .badge {
     display: inline-block;
-    background-color: #dbeafe;
+    background-color: var(--primary-light);
     color: var(--primary);
     padding: 0.2rem 0.55rem;
     border-radius: 999px;
@@ -414,8 +416,8 @@ tr:hover td {
     padding: clamp(1.5rem, 5vw, 3.25rem);
     border-radius: 22px;
     color: #ffffff;
-    background: linear-gradient(120deg, #172f70, #2563eb);
-    box-shadow: 0 16px 36px rgba(30, 58, 138, 0.18);
+    background: linear-gradient(120deg, #ff7900, #ffa43a);
+    box-shadow: 0 16px 36px rgba(255, 121, 0, 0.22);
 }
 
 .home-hero-content {
@@ -428,14 +430,14 @@ tr:hover td {
 .eyebrow {
     display: block;
     margin-bottom: 0.5rem;
-    color: var(--accent);
+    color: var(--primary);
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0.13em;
 }
 
 .home-hero .eyebrow {
-    color: #bfdbfe;
+    color: #fff0df;
 }
 
 .home-hero h1 {
@@ -446,12 +448,12 @@ tr:hover td {
 }
 
 .home-hero h1 span {
-    color: #bfdbfe;
+    color: #14264b;
 }
 
 .home-hero p {
     max-width: 570px;
-    color: #e2e8f0;
+    color: #fff8f0;
 }
 
 .home-hero .actions-row {
@@ -492,7 +494,7 @@ tr:hover td {
     height: 46px;
     place-items: center;
     border-radius: 14px;
-    background: #dbeafe;
+    background: var(--primary-light);
     color: var(--primary);
     font-size: 1.65rem;
     font-weight: 700;
@@ -519,7 +521,7 @@ tr:hover td {
 }
 
 .text-link {
-    color: var(--accent);
+    color: var(--primary);
     font-weight: 700;
     text-decoration: none;
 }
@@ -551,8 +553,8 @@ tr:hover td {
 
 .student-card:hover {
     transform: translateY(-2px);
-    border-color: #93c5fd;
-    box-shadow: 0 9px 22px rgba(15, 23, 42, 0.08);
+    border-color: var(--primary-secondary);
+    box-shadow: 0 9px 22px rgba(255, 121, 0, 0.12);
 }
 
 .student-avatar {
@@ -562,7 +564,7 @@ tr:hover td {
     height: 46px;
     place-items: center;
     border-radius: 50%;
-    background: #dbeafe;
+    background: var(--primary-light);
     color: var(--primary);
     font-weight: 800;
 }
@@ -591,7 +593,7 @@ tr:hover td {
 
 .student-arrow {
     margin-left: auto;
-    color: var(--accent);
+    color: var(--primary);
     font-size: 1.2rem;
 }
 
@@ -653,7 +655,7 @@ tr:hover td {
     border: 4px solid #ffffff;
     border-radius: 50%;
     object-fit: cover;
-    box-shadow: 0 8px 24px rgba(30, 58, 138, 0.16);
+    box-shadow: 0 8px 24px rgba(255, 121, 0, 0.18);
 }
 
 .photo-form {
@@ -745,7 +747,7 @@ tr:hover td {
 
     .navbar-menu-toggle:focus-visible + .navbar-links,
     .navbar-menu-toggle:focus-visible ~ .navbar-menu-button {
-        outline: 3px solid #93c5fd;
+        outline: 3px solid var(--primary-secondary);
         outline-offset: 3px;
     }
 
