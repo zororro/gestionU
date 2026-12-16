@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -91,6 +92,8 @@ public class DetailActivity extends AppCompatActivity {
         MaterialButton btnSendPhoto = findViewById(R.id.btnSendPhoto);
         MaterialButton btnRetakePhoto = findViewById(R.id.btnRetakePhoto);
 
+        animateDetailCards();
+
         Button btnBack = findViewById(R.id.btnBack);
         btnBack.setOnClickListener(v -> finish());
         etudiantId = getIntent().getIntExtra("etudiant_id", -1);
@@ -119,6 +122,29 @@ public class DetailActivity extends AppCompatActivity {
         btnTakePhoto.setOnClickListener(v -> requestCameraPermission());
         btnRetakePhoto.setOnClickListener(v -> openCamera());
         btnSendPhoto.setOnClickListener(v -> sendCapturedPhoto());
+    }
+
+    private void animateDetailCards() {
+        View profileCard = findViewById(R.id.detailProfileCard);
+        View infoCard = findViewById(R.id.detailInfoCard);
+        DecelerateInterpolator interpolator = new DecelerateInterpolator();
+        float offset = 16f * getResources().getDisplayMetrics().density;
+
+        View[] cards = { profileCard, infoCard };
+        for (int i = 0; i < cards.length; i++) {
+            View card = cards[i];
+            if (card != null) {
+                card.setAlpha(0f);
+                card.setTranslationY(offset);
+                card.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setStartDelay(i * 90L)
+                        .setDuration(280L)
+                        .setInterpolator(interpolator)
+                        .start();
+            }
+        }
     }
 
     @Override

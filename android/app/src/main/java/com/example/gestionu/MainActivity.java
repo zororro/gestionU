@@ -18,7 +18,7 @@ import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.animation.AlphaAnimation;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -137,9 +137,14 @@ public class MainActivity extends AppCompatActivity {
 
         contentFrame.removeAllViews();
         contentFrame.addView(page);
-        AlphaAnimation animation = new AlphaAnimation(0.75f, 1f);
-        animation.setDuration(180);
-        page.startAnimation(animation);
+        page.setAlpha(0f);
+        page.setTranslationY(dp(10));
+        page.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(220L)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
     }
 
     private View createHomePage() {
@@ -403,7 +408,9 @@ public class MainActivity extends AppCompatActivity {
                     for (int i = 0; i < data.length(); i++) {
                         JSONObject filiere = data.optJSONObject(i);
                         if (filiere != null) {
-                            filieres.addView(createFiliereCard(filiere));
+                            View card = createFiliereCard(filiere);
+                            filieres.addView(card);
+                            animateItemEntrance(card, i);
                         }
                     }
                 });
@@ -620,7 +627,9 @@ public class MainActivity extends AppCompatActivity {
                     for (int i = 0; i < data.length(); i++) {
                         JSONObject student = data.optJSONObject(i);
                         if (student != null) {
-                            results.addView(createStudentCard(student, token));
+                            View card = createStudentCard(student, token);
+                            results.addView(card);
+                            animateItemEntrance(card, i);
                         }
                     }
                 });
@@ -687,7 +696,9 @@ public class MainActivity extends AppCompatActivity {
                         for (int i = 0; i < data.length(); i++) {
                             JSONObject student = data.optJSONObject(i);
                             if (student != null) {
-                                results.addView(createStudentCard(student, token));
+                                View card = createStudentCard(student, token);
+                                results.addView(card);
+                                animateItemEntrance(card, i);
                             }
                         }
                         loadMore.setVisibility(searchPage < searchLastPage ? View.VISIBLE : View.GONE);
@@ -1189,6 +1200,18 @@ public class MainActivity extends AppCompatActivity {
 
     private static String clean(String value) {
         return value == null || "null".equals(value) ? "" : value;
+    }
+
+    private void animateItemEntrance(View view, int index) {
+        view.setAlpha(0f);
+        view.setTranslationY(dp(14));
+        view.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(Math.min(index, 6) * 45L)
+                .setDuration(260L)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
     }
 
     public static String getAcademicYear() {
