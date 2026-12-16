@@ -8,6 +8,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -144,19 +145,75 @@ public class MainActivity extends AppCompatActivity {
     private View createHomePage() {
         LinearLayout page = createPage();
         String name = getPreferences().getString(KEY_NAME, "");
-        addHeading(page, name.isEmpty() ? "Bienvenue 👋" : "Bonjour, " + name + " 👋",
-                "Retrouvez facilement les informations de votre université.");
+        String token = getToken();
 
-        LinearLayout statsRow = new LinearLayout(this);
-        statsRow.setOrientation(LinearLayout.HORIZONTAL);
+        page.addView(createHomeHero(name));
+
+        addSectionTitle(page, "Statistiques universitaires");
+
         TextView studentCount = new TextView(this);
+        TextView studentHint = new TextView(this);
         TextView filiereCount = new TextView(this);
-        statsRow.addView(createStatCard("Étudiants", studentCount),
-                new LinearLayout.LayoutParams(0, dp(112), 1f));
-        LinearLayout.LayoutParams secondStatParams = new LinearLayout.LayoutParams(0, dp(112), 1f);
-        secondStatParams.leftMargin = dp(12);
-        statsRow.addView(createStatCard("Filières", filiereCount), secondStatParams);
-        page.addView(statsRow);
+        TextView filiereHint = new TextView(this);
+        TextView teacherCount = new TextView(this);
+        TextView teacherHint = new TextView(this);
+        TextView courseCount = new TextView(this);
+        TextView courseHint = new TextView(this);
+
+        LinearLayout rowOne = new LinearLayout(this);
+        rowOne.setOrientation(LinearLayout.HORIZONTAL);
+        rowOne.addView(createStatCard("Étudiants", studentCount, studentHint,
+                R.drawable.ic_stat_students, R.color.primary_badge_bg, R.color.primary_blue),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams rightColOne = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        rightColOne.leftMargin = dp(12);
+        rowOne.addView(createStatCard("Filières", filiereCount, filiereHint,
+                R.drawable.ic_stat_filieres, R.color.info_bg, R.color.info_text), rightColOne);
+        page.addView(rowOne);
+
+        LinearLayout rowTwo = new LinearLayout(this);
+        rowTwo.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowTwoParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowTwoParams.topMargin = dp(2);
+        rowTwo.setLayoutParams(rowTwoParams);
+        rowTwo.addView(createStatCard("Enseignants", teacherCount, teacherHint,
+                R.drawable.ic_stat_teachers, R.color.success_bg, R.color.success_text),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams rightColTwo = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        rightColTwo.leftMargin = dp(12);
+        rowTwo.addView(createStatCard("Cours", courseCount, courseHint,
+                R.drawable.ic_stat_courses, R.color.purple_bg, R.color.purple_text), rightColTwo);
+        page.addView(rowTwo);
+
+        TextView statsNotice = createStatus("");
+        statsNotice.setVisibility(View.GONE);
+        page.addView(statsNotice);
+
+        LinearLayout quickActions = new LinearLayout(this);
+        quickActions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams quickParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        quickParams.topMargin = dp(6);
+        quickActions.setLayoutParams(quickParams);
+
+        MaterialButton btnGoSearch = createActionButton("Rechercher", v -> selectTab(TAB_SEARCH));
+        LinearLayout.LayoutParams btnSearchParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        btnGoSearch.setLayoutParams(btnSearchParams);
+        quickActions.addView(btnGoSearch);
+
+        MaterialButton btnGoFilieres = createActionButton("Voir les filières", v -> selectTab(TAB_FILIERES));
+        btnGoFilieres.setBackgroundTintList(ColorStateList.valueOf(color(R.color.white)));
+        btnGoFilieres.setTextColor(color(R.color.primary_blue));
+        btnGoFilieres.setStrokeColor(ColorStateList.valueOf(color(R.color.border_color)));
+        btnGoFilieres.setStrokeWidth(dp(1));
+        LinearLayout.LayoutParams btnFiliereParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        btnFiliereParams.leftMargin = dp(10);
+        btnGoFilieres.setLayoutParams(btnFiliereParams);
+        quickActions.addView(btnGoFilieres);
+        page.addView(quickActions);
 
         addSectionTitle(page, "Derniers étudiants");
         TextView status = createStatus("Chargement des dernières informations...");
@@ -167,16 +224,74 @@ public class MainActivity extends AppCompatActivity {
         latestStudents.setOrientation(LinearLayout.VERTICAL);
         page.addView(latestStudents);
 
-        loadStats(studentCount, filiereCount, status);
-        String token = getToken();
+        loadPublicStats(studentCount, studentHint, filiereCount, filiereHint, statsNotice);
         if (token == null) {
+            teacherCount.setText("—");
+            teacherHint.setText("Connexion requise");
+            courseCount.setText("—");
+            courseHint.setText("Connexion requise");
             loading.setVisibility(View.GONE);
-            status.setText("Connectez-vous pour consulter les derniers étudiants.");
+            status.setText("Connectez-vous pour consulter les derniers étudiants, enseignants et cours.");
             page.addView(createActionButton("Ouvrir mon compte", v -> selectTab(TAB_ACCOUNT)));
         } else {
+            loadProtectedCount("/enseignants", "enseignant", teacherCount, teacherHint, statsNotice);
+            loadProtectedCount("/cours", "cours", courseCount, courseHint, statsNotice);
             loadLatestStudents(token, latestStudents, status, loading);
         }
         return wrapPage(page);
+    }
+
+    private LinearLayout createHomeHero(String name) {
+        LinearLayout hero = createColumn();
+        hero.setBackgroundResource(R.drawable.bg_hero_card);
+        hero.setPadding(dp(18), dp(18), dp(18), dp(20));
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        heroParams.bottomMargin = dp(6);
+        hero.setLayoutParams(heroParams);
+
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView yearBadge = new TextView(this);
+        yearBadge.setText(getString(R.string.academic_year_label, getAcademicYear()));
+        yearBadge.setTextColor(color(R.color.white));
+        yearBadge.setTextSize(12);
+        yearBadge.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        yearBadge.setBackgroundResource(R.drawable.bg_pill_translucent);
+        yearBadge.setPadding(dp(12), dp(5), dp(12), dp(5));
+        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        topBar.addView(yearBadge, badgeParams);
+
+        View spacer = new View(this);
+        topBar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        FrameLayout bellWrapper = new FrameLayout(this);
+        bellWrapper.setBackgroundResource(R.drawable.bg_pill_translucent);
+        bellWrapper.setPadding(dp(8), dp(8), dp(8), dp(8));
+        bellWrapper.setContentDescription("Notifications (icône décorative)");
+        ImageView bellIcon = new ImageView(this);
+        bellIcon.setImageResource(R.drawable.ic_notifications);
+        bellWrapper.addView(bellIcon, new FrameLayout.LayoutParams(dp(20), dp(20)));
+        bellWrapper.setOnClickListener(v -> Toast.makeText(this,
+                getString(R.string.notification_decorative_msg), Toast.LENGTH_SHORT).show());
+        topBar.addView(bellWrapper, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        hero.addView(topBar);
+
+        TextView title = addText(hero,
+                name.isEmpty() ? "Bienvenue sur gestionU" : "Bonjour, " + name,
+                23, color(R.color.white), true);
+        LinearLayout.LayoutParams titleParams = (LinearLayout.LayoutParams) title.getLayoutParams();
+        titleParams.topMargin = dp(14);
+        title.setLayoutParams(titleParams);
+
+        addText(hero, "Consultez les statistiques et gérez votre université.",
+                14, color(R.color.toolbar_subtitle), false);
+        return hero;
     }
 
     private View createSearchPage() {
@@ -341,7 +456,13 @@ public class MainActivity extends AppCompatActivity {
         return wrapPage(page);
     }
 
-    private void loadStats(TextView studentCount, TextView filiereCount, TextView status) {
+    private void loadPublicStats(
+            TextView studentCount,
+            TextView studentHint,
+            TextView filiereCount,
+            TextView filiereHint,
+            TextView statsNotice
+    ) {
         executor.execute(() -> {
             try {
                 ApiResponse response = request("GET", API_BASE + "/stats", null, null);
@@ -352,16 +473,76 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     if (response.code >= 200 && response.code < 300 && data != null) {
-                        studentCount.setText(data.optString("etudiants", "0"));
-                        filiereCount.setText(data.optString("filieres", "0"));
+                        int nbEtudiants = data.optInt("etudiants", 0);
+                        int nbFilieres = data.optInt("filieres", 0);
+                        studentCount.setText(String.valueOf(nbEtudiants));
+                        studentHint.setText(nbEtudiants == 0 ? "Aucun enregistré" : "Total enregistré");
+                        filiereCount.setText(String.valueOf(nbFilieres));
+                        filiereHint.setText(nbFilieres == 0 ? "Aucune enregistrée" : "Parcours actifs");
                     } else {
-                        status.setText(responseMessage(json, "Impossible de charger les statistiques."));
+                        studentCount.setText("—");
+                        studentHint.setText("Indisponible");
+                        filiereCount.setText("—");
+                        filiereHint.setText("Indisponible");
+                        showStatus(statsNotice, responseMessage(json, "Impossible de charger les statistiques."));
                     }
                 });
             } catch (Exception exception) {
                 mainHandler.post(() -> {
                     if (activeTab == TAB_HOME) {
-                        status.setText("Statistiques indisponibles. Vérifiez votre connexion.");
+                        studentCount.setText("—");
+                        studentHint.setText("Réseau indisponible");
+                        filiereCount.setText("—");
+                        filiereHint.setText("Réseau indisponible");
+                        showStatus(statsNotice, "Statistiques indisponibles. Vérifiez que le serveur Laravel est lancé.");
+                    }
+                });
+            }
+        });
+    }
+
+    private void loadProtectedCount(
+            String endpoint,
+            String itemLabel,
+            TextView valueView,
+            TextView hintView,
+            TextView statsNotice
+    ) {
+        String token = getToken();
+        if (token == null) {
+            return;
+        }
+        executor.execute(() -> {
+            try {
+                ApiResponse response = request("GET", API_BASE + endpoint, token, null);
+                JSONObject json = new JSONObject(response.body);
+                JSONArray data = json.optJSONArray("data");
+                mainHandler.post(() -> {
+                    if (activeTab != TAB_HOME) {
+                        return;
+                    }
+                    if (response.code == 401) {
+                        valueView.setText("—");
+                        hintView.setText("Session expirée");
+                        return;
+                    }
+                    if (response.code >= 200 && response.code < 300 && data != null) {
+                        int count = data.length();
+                        valueView.setText(String.valueOf(count));
+                        hintView.setText(count == 0 ? "Aucun " + itemLabel : "Total enregistré");
+                    } else {
+                        valueView.setText("—");
+                        hintView.setText("Erreur API");
+                        showStatus(statsNotice, responseMessage(json,
+                                "Impossible de compter les " + itemLabel + "s."));
+                    }
+                });
+            } catch (Exception exception) {
+                mainHandler.post(() -> {
+                    if (activeTab == TAB_HOME) {
+                        valueView.setText("—");
+                        hintView.setText("Indisponible");
+                        showStatus(statsNotice, "Impossible de joindre l'API pour les " + itemLabel + "s.");
                     }
                 });
             }
@@ -614,19 +795,63 @@ public class MainActivity extends AppCompatActivity {
         return card;
     }
 
-    private View createStatCard(String label, TextView value) {
+    private View createStatCard(
+            String label,
+            TextView value,
+            TextView hint,
+            int iconRes,
+            int badgeBgColorRes,
+            int accentColorRes
+    ) {
         MaterialCardView card = createCard();
         card.setCardElevation(dp(2));
         LinearLayout content = createColumn();
-        addText(content, label, 13, color(R.color.text_muted), false);
-        value.setText("—");
-        value.setTextSize(27);
-        value.setTextColor(color(R.color.primary_blue));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        FrameLayout iconBadge = new FrameLayout(this);
+        GradientDrawable badgeShape = new GradientDrawable();
+        badgeShape.setShape(GradientDrawable.OVAL);
+        badgeShape.setColor(color(badgeBgColorRes));
+        iconBadge.setBackground(badgeShape);
+        iconBadge.setPadding(dp(8), dp(8), dp(8), dp(8));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        iconBadge.addView(icon, new FrameLayout.LayoutParams(dp(20), dp(20)));
+        header.addView(iconBadge, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView labelView = new TextView(this);
+        labelView.setText(label);
+        labelView.setTextSize(14);
+        labelView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        labelView.setTextColor(color(R.color.text_main));
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        labelParams.leftMargin = dp(10);
+        header.addView(labelView, labelParams);
+
+        content.addView(header);
+
+        value.setText("…");
+        value.setTextSize(26);
+        value.setTextColor(color(accentColorRes));
         value.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        valueParams.topMargin = dp(5);
+        valueParams.topMargin = dp(8);
         content.addView(value, valueParams);
+
+        hint.setText("Chargement…");
+        hint.setTextSize(12);
+        hint.setTextColor(color(R.color.text_muted));
+        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hintParams.topMargin = dp(2);
+        content.addView(hint, hintParams);
+
         card.addView(content);
         return card;
     }
