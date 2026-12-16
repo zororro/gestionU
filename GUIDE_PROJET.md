@@ -586,6 +586,54 @@ Pour activer une caméra virtuelle :
 | `GD extension is not installed` | lié aux tests artificiels; les tests actuels utilisent un PNG encodé pour éviter cette dépendance |
 | émulateur hors ligne | `adb devices`, relancer l'émulateur si nécessaire |
 
+### Comment vérifier le projet
+
+Voici les étapes simples pour vérifier tout le projet (base de données, API, site web et application Android) :
+
+1. **Vérifier les tests Laravel (sans toucher à `db_gestion`)** :
+   ```powershell
+   cd C:\Projets\gestionU
+   php artisan test
+   ```
+   Résultat attendu : `26 passed` (`301 assertions`), car `phpunit.xml` utilise une base SQLite temporaire en mémoire (`:memory:`).
+
+2. **Vérifier que le seeder est relançable sans doublons** :
+   ```powershell
+   php artisan db:seed --class=EtudiantSeeder
+   ```
+   Résultat attendu : `DONE`, et la table `etudiants` dans `db_gestion` reste à `245` lignes sans erreur ni modification.
+
+3. **Démarrer MySQL et le serveur Laravel** :
+   - Lance **MySQL** dans XAMPP (port `3307`, base `db_gestion`).
+   - Démarre Laravel :
+     ```powershell
+     cd C:\Projets\gestionU
+     php artisan serve --host=0.0.0.0 --port=8000
+     ```
+
+4. **Vérifier le site web et l'API dans le navigateur** :
+   - Site web (thème crème, vert olive et cartes en verre dépoli) : ouvre `http://127.0.0.1:8000` (accueil avec `245` étudiants et `3` filières), puis `http://127.0.0.1:8000/filieres` et `http://127.0.0.1:8000/connexion`.
+   - API JSON : ouvre `http://127.0.0.1:8000/api/stats` (doit afficher `{"data":{"etudiants":245,"filieres":3}}`) et `http://127.0.0.1:8000/api/filieres`.
+
+5. **Compiler et vérifier l'application Android sur l'émulateur** :
+   ```powershell
+   cd C:\Projets\gestionU\android
+   .\gradlew.bat assembleDebug
+   ```
+   Résultat attendu : `BUILD SUCCESSFUL` et création de `android\app\build\outputs\apk\debug\app-debug.apk`.
+   - Ouvre l'émulateur dans Android Studio (ou vérifie qu'il est détecté avec `adb devices`), puis installe l'APK :
+     ```powershell
+     adb install -r C:\Projets\gestionU\android\app\build\outputs\apk\debug\app-debug.apk
+     ```
+   - Parcours attendu dans l'application :
+     1. **Splash** : fond crème (`#EDEAE3`) avec logo chapeau + livre ouvert vert olive/sauge et année universitaire.
+     2. **Accueil (non connecté)** : 4 cartes (`245` étudiants, `3` filières, `—` pour enseignants et cours).
+     3. **Compte → Connexion** : connecte-toi avec `test@example.com` et `password`.
+     4. **Accueil connecté** : les 4 cartes affichent `245`, `3`, `4`, `4`, suivies de la section **Derniers étudiants**.
+     5. **Recherche** : liste paginée `Affichage de 20 sur 245 étudiants`; teste une recherche par nom (`Diallo`) puis par e-mail (`aminata.diallo@gestionu.edu`), et touche une carte pour ouvrir la fiche **Détails de l'étudiant**.
+     6. **Filières** : affiche `Droit`, `Gestion` et `Informatique`.
+     7. **Compte → Se déconnecter** : revient à l'écran de connexion et réinitialise les données privées.
+
 ## 10. Comment faire les modifications courantes
 
 ### Ajouter une colonne

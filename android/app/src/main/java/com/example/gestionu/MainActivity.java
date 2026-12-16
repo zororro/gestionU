@@ -341,7 +341,7 @@ public class MainActivity extends AppCompatActivity {
         searchPage = 1;
         searchLastPage = 1;
 
-        EditText searchInput = createInput("Nom, prénom, matricule ou e-mail", InputType.TYPE_CLASS_TEXT);
+        EditText searchInput = createInput("Nom, matricule, e-mail", InputType.TYPE_CLASS_TEXT);
         searchInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
         searchInput.setLayoutParams(inputParams);
@@ -606,18 +606,20 @@ public class MainActivity extends AppCompatActivity {
                         valueView.setText(String.valueOf(count));
                         hintView.setText(count == 0 ? "Aucun " + itemLabel : "Total enregistré");
                     } else {
+                        String pluralLabel = itemLabel.endsWith("s") ? itemLabel : itemLabel + "s";
                         valueView.setText("—");
                         hintView.setText("Erreur API");
                         showStatus(statsNotice, responseMessage(json,
-                                "Impossible de compter les " + itemLabel + "s."));
+                                "Impossible de compter les " + pluralLabel + "."));
                     }
                 });
             } catch (Exception exception) {
                 mainHandler.post(() -> {
                     if (activeTab == TAB_HOME) {
+                        String pluralLabel = itemLabel.endsWith("s") ? itemLabel : itemLabel + "s";
                         valueView.setText("—");
                         hintView.setText("Indisponible");
-                        showStatus(statsNotice, "Impossible de joindre l'API pour les " + itemLabel + "s.");
+                        showStatus(statsNotice, "Impossible de joindre l'API pour les " + pluralLabel + ".");
                     }
                 });
             }
@@ -1525,6 +1527,7 @@ public class MainActivity extends AppCompatActivity {
             connection.setReadTimeout(15000);
             connection.setDoOutput(true);
             connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Connection", "close");
             connection.setRequestProperty("Authorization", "Bearer " + token);
             connection.setRequestProperty("Content-Type",
                     "multipart/form-data; boundary=" + boundary);
@@ -1571,6 +1574,7 @@ public class MainActivity extends AppCompatActivity {
             connection.setReadTimeout(8000);
             connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("Accept-Language", "fr");
+            connection.setRequestProperty("Connection", "close");
 
             if (token != null && !token.isEmpty()) {
                 connection.setRequestProperty("Authorization", "Bearer " + token);
