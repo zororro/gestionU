@@ -80,6 +80,7 @@ public class MainActivity extends AppCompatActivity {
     private int searchLastPage = 1;
     private String currentQuery = "";
     private boolean registerMode;
+    private boolean refreshOnResume;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -98,6 +99,15 @@ public class MainActivity extends AppCompatActivity {
             return true;
         });
         bottomNavigation.setSelectedItemId(TAB_HOME);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (refreshOnResume) {
+            refreshOnResume = false;
+            showTab(activeTab);
+        }
     }
 
     @Override
@@ -329,7 +339,12 @@ public class MainActivity extends AppCompatActivity {
 
         LinearLayout searchRow = new LinearLayout(this);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        currentQuery = "";
+        searchPage = 1;
+        searchLastPage = 1;
+
         EditText searchInput = createInput("Nom, prénom, matricule ou e-mail", InputType.TYPE_CLASS_TEXT);
+        searchInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
         searchInput.setLayoutParams(inputParams);
         searchRow.addView(searchInput);
@@ -345,8 +360,11 @@ public class MainActivity extends AppCompatActivity {
         loading.setVisibility(View.GONE);
         TextView status = createStatus("");
         status.setVisibility(View.GONE);
+        TextView resultsSummary = createStatus("");
+        resultsSummary.setVisibility(View.GONE);
         page.addView(loading);
         page.addView(status);
+        page.addView(resultsSummary);
 
         LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
@@ -360,18 +378,28 @@ public class MainActivity extends AppCompatActivity {
             showLoginPrompt(page);
             searchCard.setVisibility(View.GONE);
         } else {
-            searchButton.setOnClickListener(v -> {
+            Runnable triggerSearch = () -> {
                 currentQuery = searchInput.getText().toString().trim();
                 searchPage = 1;
-                loadSearchResults(currentQuery, searchPage, false, token, results, status, loading, loadMore);
+                loadSearchResults(currentQuery, searchPage, false, token, results, status, resultsSummary, loading, loadMore);
+            };
+            searchButton.setOnClickListener(v -> triggerSearch.run());
+            searchInput.setOnEditorActionListener((v, actionId, event) -> {
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                        || (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER
+                        && event.getAction() == android.view.KeyEvent.ACTION_DOWN)) {
+                    triggerSearch.run();
+                    return true;
+                }
+                return false;
             });
             loadMore.setOnClickListener(v -> {
                 if (searchPage < searchLastPage) {
                     searchPage++;
-                    loadSearchResults(currentQuery, searchPage, true, token, results, status, loading, loadMore);
+                    loadSearchResults(currentQuery, searchPage, true, token, results, status, resultsSummary, loading, loadMore);
                 }
             });
-            loadSearchResults("", 1, false, token, results, status, loading, loadMore);
+            loadSearchResults("", 1, false, token, results, status, resultsSummary, loading, loadMore);
         }
 
         return wrapPage(page);
@@ -651,6 +679,7 @@ public class MainActivity extends AppCompatActivity {
             String token,
             LinearLayout results,
             TextView status,
+            TextView resultsSummary,
             ProgressBar loading,
             MaterialButton loadMore
     ) {
@@ -659,6 +688,7 @@ public class MainActivity extends AppCompatActivity {
         loadMore.setVisibility(View.GONE);
         if (!append) {
             results.removeAllViews();
+            resultsSummary.setVisibility(View.GONE);
         }
 
         executor.execute(() -> {
@@ -685,11 +715,14 @@ public class MainActivity extends AppCompatActivity {
                         status.setVisibility(View.VISIBLE);
                         return;
                     }
+                    int total = results.getChildCount() + data.length();
                     if (meta != null) {
                         searchPage = meta.optInt("current_page", page);
                         searchLastPage = meta.optInt("last_page", page);
+                        total = meta.optInt("total", total);
                     }
                     if (data.length() == 0 && !append) {
+                        resultsSummary.setVisibility(View.GONE);
                         status.setText("Aucun étudiant trouvé. Essayez un autre nom ou matricule.");
                         status.setVisibility(View.VISIBLE);
                     } else {
@@ -701,6 +734,9 @@ public class MainActivity extends AppCompatActivity {
                                 animateItemEntrance(card, i);
                             }
                         }
+                        int displayed = results.getChildCount();
+                        resultsSummary.setText("Affichage de " + displayed + " sur " + total + " étudiant" + (total > 1 ? "s" : ""));
+                        resultsSummary.setVisibility(View.VISIBLE);
                         loadMore.setVisibility(searchPage < searchLastPage ? View.VISIBLE : View.GONE);
                     }
                 });
@@ -847,6 +883,7 @@ public class MainActivity extends AppCompatActivity {
 
         card.addView(row);
         card.setOnClickListener(v -> {
+            refreshOnResume = true;
             Intent intent = new Intent(MainActivity.this, DetailActivity.class);
             intent.putExtra("etudiant_id", student.optInt("id", -1));
             intent.putExtra("token", token);
