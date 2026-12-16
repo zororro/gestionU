@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.GestionU" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <item name="colorPrimary">@color/primary_orange</item>
-        <item name="colorPrimaryVariant">@color/primary_orange_dark</item>
+        <item name="colorPrimary">@color/olive_dark</item>
+        <item name="colorPrimaryVariant">@color/olive_darker</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/navy_accent</item>
-        <item name="colorOnSecondary">@color/white</item>
-        <item name="android:statusBarColor">@color/primary_orange</item>
+        <item name="colorSecondary">@color/beige_gold</item>
+        <item name="colorOnSecondary">@color/text_main</item>
+        <item name="android:statusBarColor">@color/olive_dark</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:navigationBarColor">@color/white</item>
+        <item name="android:navigationBarColor">@color/surface_card</item>
         <item name="android:windowBackground">@color/bg_page</item>
         <item name="android:textColorPrimary">@color/text_main</item>
         <item name="android:textColorSecondary">@color/text_muted</item>
     </style>
 
     <style name="Theme.GestionU.Splash" parent="Theme.GestionU">
-        <item name="android:statusBarColor">@color/primary_orange</item>
-        <item name="android:navigationBarColor">@color/primary_orange</item>
-        <item name="android:windowBackground">@color/primary_orange</item>
+        <item name="android:statusBarColor">@color/bg_page</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/bg_page</item>
+        <item name="android:windowBackground">@color/bg_page</item>
     </style>
 </resources>

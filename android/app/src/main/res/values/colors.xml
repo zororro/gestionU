@@ -1,21 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary_orange">#FF7900</color>
-    <color name="primary_orange_dark">#E06800</color>
-    <color name="orange_secondary">#FFA43A</color>
-    <color name="orange_light">#FFF0DF</color>
-    <color name="navy_accent">#14264B</color>
-    <color name="navy_soft">#EAEEF6</color>
-    <color name="bg_page">#F7F8FC</color>
-    <color name="surface_card">#FFFFFF</color>
-    <color name="text_main">#263449</color>
-    <color name="text_muted">#5B687C</color>
-    <color name="border_color">#E2E8F0</color>
-    <color name="orange_border">#FFD2A6</color>
-    <color name="toolbar_subtitle">#FFF0DF</color>
+    <color name="bg_page">#EDEAE3</color>
+    <color name="surface_card">#F7F5F0</color>
+    <color name="glass_card_bg">#D9FFFFFF</color>
+    <color name="glass_bar_bg">#F2F7F5F0</color>
+    <color name="sage">#7C8B70</color>
+    <color name="sage_soft">#E2E6DC</color>
+    <color name="olive_dark">#4A5543</color>
+    <color name="olive_darker">#3A4334</color>
+    <color name="beige_gold">#B3A580</color>
+    <color name="beige_gold_soft">#EFECE2</color>
+    <color name="text_main">#2F342B</color>
+    <color name="text_secondary">#8A8B82</color>
+    <color name="text_muted">#5E6158</color>
+    <color name="border_color">#DDD8CE</color>
+    <color name="toolbar_subtitle">#EDEAE3</color>
     <color name="white">#FFFFFF</color>
-    <color name="success_bg">#DCFCE7</color>
-    <color name="success_text">#166534</color>
-    <color name="error_bg">#FEE2E2</color>
-    <color name="error_text">#991B1B</color>
+    <color name="success_bg">#E5EFE1</color>
+    <color name="success_text">#2F4B28</color>
+    <color name="error_bg">#F6E4E1</color>
+    <color name="error_text">#8C2F27</color>
 </resources>
