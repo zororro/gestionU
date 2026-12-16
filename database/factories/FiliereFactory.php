@@ -18,7 +18,9 @@ class FiliereFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'code' => strtoupper(fake()->unique()->lexify('FIL-???')),
+            'nom' => fake()->words(2, true),
+            'description' => fake()->sentence(),
         ];
     }
 }

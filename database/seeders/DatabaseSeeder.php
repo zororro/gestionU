@@ -18,6 +18,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             FiliereSeeder::class,
             EtudiantSeeder::class,
+            EnseignantSeeder::class,
+            CoursSeeder::class,
         ]);
 
         User::firstOrCreate(
