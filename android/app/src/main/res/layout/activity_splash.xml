@@ -1,22 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/splashRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_splash_gradient"
-    android:padding="28dp">
+    android:background="@color/olive_dark">
 
+    <com.example.gestionu.WaveBackgroundView
+        android:id="@+id/waveBackground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Groupe logo + titre : centré au splash, puis rétrécit et va en haut à gauche -->
     <LinearLayout
         android:id="@+id/splashBrandContainer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:layout_gravity="center"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp">
 
         <ImageView
             android:id="@+id/ivSplashLogo"
-            android:layout_width="108dp"
-            android:layout_height="108dp"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
             android:contentDescription="@string/app_name"
             android:src="@drawable/ic_gestionu_logo" />
 
@@ -24,44 +32,21 @@
             android:id="@+id/tvSplashTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginStart="14dp"
             android:letterSpacing="0.02"
             android:text="@string/app_name"
-            android:textColor="@color/olive_dark"
+            android:textColor="@color/surface_card"
             android:textSize="34sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvSplashTagline"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/splash_tagline"
-            android:textColor="@color/text_muted"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/tvSplashAcademicYear"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:background="@drawable/bg_splash_pill"
-            android:paddingLeft="16dp"
-            android:paddingTop="6dp"
-            android:paddingRight="16dp"
-            android:paddingBottom="6dp"
-            android:textColor="@color/olive_dark"
-            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 
     <ProgressBar
         android:id="@+id/splashProgress"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:layout_alignParentBottom="true"
-        android:layout_centerHorizontal="true"
-        android:layout_marginBottom="24dp"
-        android:indeterminateTint="@color/olive_dark" />
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="40dp"
+        android:alpha="0"
+        android:indeterminateTint="@color/surface_card" />
 
-</RelativeLayout>
+</FrameLayout>

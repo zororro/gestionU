@@ -15,9 +15,9 @@
     </style>
 
     <style name="Theme.GestionU.Splash" parent="Theme.GestionU">
-        <item name="android:statusBarColor">@color/bg_page</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">@color/bg_page</item>
-        <item name="android:windowBackground">@color/bg_page</item>
+        <item name="android:statusBarColor">@color/olive_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/olive_dark</item>
+        <item name="android:windowBackground">@color/olive_dark</item>
     </style>
 </resources>
