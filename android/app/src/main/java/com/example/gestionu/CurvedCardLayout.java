@@ -37,7 +37,7 @@ public class CurvedCardLayout extends LinearLayout {
     private void init(Context context) {
         setWillNotDraw(false);
         float density = context.getResources().getDisplayMetrics().density;
-        curveHeightPx = 30f * density;
+        curveHeightPx = 38f * density;
 
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(ContextCompat.getColor(context, R.color.surface_card));

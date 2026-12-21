@@ -92,20 +92,20 @@
 
                 <TextView
                     android:id="@+id/tvAuthTitle"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/auth_login_title"
-                    android:textColor="@color/surface_card"
-                    android:textSize="30sp"
+                    android:textColor="@color/text_main"
+                    android:textSize="31sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvAuthSubtitle"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:text="@string/auth_login_subtitle"
-                    android:textColor="@color/bg_page"
+                    android:textColor="@color/text_muted"
                     android:textSize="15sp" />
             </LinearLayout>
 
@@ -308,11 +308,11 @@
                 <!-- Lien vers Inscription / Connexion -->
                 <TextView
                     android:id="@+id/btnToggleMode"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
                     android:layout_marginTop="16dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
+                    android:gravity="center"
                     android:paddingStart="12dp"
                     android:paddingTop="8dp"
                     android:paddingEnd="12dp"

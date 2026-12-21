@@ -801,7 +801,7 @@ public class SplashActivity extends AppCompatActivity {
             float density = getResources().getDisplayMetrics().density;
             float targetScale = 0.62f;
             float marginLeft = 20f * density;
-            float marginTop = 28f * density;
+            float marginTop = 36f * density;
 
             float centerX = brandContainer.getLeft();
             float centerY = brandContainer.getTop();

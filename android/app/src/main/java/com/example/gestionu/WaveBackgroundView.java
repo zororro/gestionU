@@ -24,12 +24,13 @@ public class WaveBackgroundView extends View {
     private final Path[] paths = new Path[LAYER_COUNT];
 
     // Fractions de la hauteur d'écran (côté gauche, côté droit) à l'état "Connexion"
-    private final float[] loginLeftY = { 0.44f, 0.36f, 0.29f, 0.22f, 0.16f };
-    private final float[] loginRightY = { 0.24f, 0.19f, 0.14f, 0.09f, 0.05f };
+    // Ordre croissant : chaque couche inférieure se dessine par-dessus la précédente pour révéler les 5 bandes
+    private final float[] loginLeftY = { 0.14f, 0.22f, 0.30f, 0.37f, 0.44f };
+    private final float[] loginRightY = { 0.06f, 0.13f, 0.20f, 0.27f, 0.34f };
 
-    // Fractions à l'état "Inscription" (les vagues glissent pour dégager de la place à la carte)
-    private final float[] registerLeftY = { 0.26f, 0.21f, 0.16f, 0.12f, 0.08f };
-    private final float[] registerRightY = { 0.11f, 0.08f, 0.05f, 0.02f, -0.01f };
+    // Fractions à l'état "Inscription" (les vagues glissent vers le haut pour dégager de la place à la carte)
+    private final float[] registerLeftY = { 0.09f, 0.14f, 0.19f, 0.24f, 0.29f };
+    private final float[] registerRightY = { 0.03f, 0.07f, 0.12f, 0.16f, 0.21f };
 
     // 0f = splash uni olive foncé, 1f = vagues révélées en diagonale
     private float revealProgress = 0f;
@@ -61,12 +62,12 @@ public class WaveBackgroundView extends View {
 
     private void init(Context context) {
         density = context.getResources().getDisplayMetrics().density;
-        // Du fond (haut-gauche olive foncé) vers l'avant-plan (bas-droite crème)
+        // Du haut (olive plus foncé) vers le bas (crème) : 5 vagues visibles en cascade diagonale
         int[] colorIds = {
                 R.color.olive_darker,   // #3A4334
-                R.color.olive_dark,     // #4A5543
                 R.color.sage,           // #7C8B70
                 R.color.beige_gold,     // #B3A580
+                R.color.sage_soft,      // #E2E6DC
                 R.color.bg_page         // #EDEAE3
         };
         for (int i = 0; i < LAYER_COUNT; i++) {
@@ -87,7 +88,7 @@ public class WaveBackgroundView extends View {
         }
 
         // Base unie vert olive foncé (visible pendant le splash et tout en haut)
-        canvas.drawColor(paints[1].getColor());
+        canvas.drawColor(ContextCompat.getColor(getContext(), R.color.olive_dark));
 
         if (revealProgress <= 0.001f) {
             return;
