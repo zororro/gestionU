@@ -1,17 +1,21 @@
 package com.example.gestionu;
 
 import android.animation.ValueAnimator;
-import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
+import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
+import com.google.android.material.button.MaterialButton;
 
 public class SplashActivity extends AppCompatActivity {
 
@@ -22,6 +26,8 @@ public class SplashActivity extends AppCompatActivity {
     private static final long FLOAT_DELAY_MS = 950L;
     private static final long FLOAT_ANIM_MS = 550L;
     private static final long WAVE_REVEAL_MS = 700L;
+    private static final long CARD_ENTER_MS = 500L;
+    private static final long STAGGER_MS = 60L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private WaveBackgroundView waveBackground;
@@ -30,6 +36,22 @@ public class SplashActivity extends AppCompatActivity {
     private TextView titleView;
     private View progressView;
 
+    private ScrollView authScroll;
+    private LinearLayout authHeader;
+    private TextView tvAuthTitle;
+    private TextView tvAuthSubtitle;
+    private CurvedCardLayout authCard;
+    private View emailContainer;
+    private View passwordContainer;
+    private EditText etEmail;
+    private EditText etPassword;
+    private ImageButton btnTogglePassword;
+    private MaterialButton btnSubmit;
+    private TextView btnToggleMode;
+
+    private boolean passwordVisible = false;
+    private boolean revealed = false;
+
     private final Runnable revealRunnable = this::startWaveReveal;
 
     @Override
@@ -37,15 +59,11 @@ public class SplashActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
-        waveBackground = findViewById(R.id.waveBackground);
-        brandContainer = findViewById(R.id.splashBrandContainer);
-        logoView = findViewById(R.id.ivSplashLogo);
-        titleView = findViewById(R.id.tvSplashTitle);
-        progressView = findViewById(R.id.splashProgress);
+        bindViews();
+        btnTogglePassword.setOnClickListener(v -> togglePasswordVisibility());
 
         if (!ValueAnimator.areAnimatorsEnabled()) {
-            waveBackground.setRevealImmediate(true);
-            moveBrandToTopLeft(false);
+            showLoginFinalStateImmediate();
             return;
         }
 
@@ -53,10 +71,31 @@ public class SplashActivity extends AppCompatActivity {
         handler.postDelayed(revealRunnable, SPLASH_TOTAL_MS);
     }
 
+    private void bindViews() {
+        waveBackground = findViewById(R.id.waveBackground);
+        brandContainer = findViewById(R.id.splashBrandContainer);
+        logoView = findViewById(R.id.ivSplashLogo);
+        titleView = findViewById(R.id.tvSplashTitle);
+        progressView = findViewById(R.id.splashProgress);
+
+        authScroll = findViewById(R.id.authScroll);
+        authHeader = findViewById(R.id.authHeaderContainer);
+        tvAuthTitle = findViewById(R.id.tvAuthTitle);
+        tvAuthSubtitle = findViewById(R.id.tvAuthSubtitle);
+        authCard = findViewById(R.id.authCard);
+        emailContainer = findViewById(R.id.emailFieldContainer);
+        passwordContainer = findViewById(R.id.passwordFieldContainer);
+        etEmail = findViewById(R.id.etAuthEmail);
+        etPassword = findViewById(R.id.etAuthPassword);
+        btnTogglePassword = findViewById(R.id.btnTogglePassword);
+        btnSubmit = findViewById(R.id.btnAuthSubmit);
+        btnToggleMode = findViewById(R.id.btnToggleMode);
+    }
+
     private void playSplashSequence() {
         float density = getResources().getDisplayMetrics().density;
 
-        // 1. Logo apparaît petit, légèrement tourné, puis grandit avec Overshoot
+        // 1. Logo apparaît petit, tournant légèrement, avec Overshoot (~600 ms)
         logoView.setAlpha(0f);
         logoView.setScaleX(0.28f);
         logoView.setScaleY(0.28f);
@@ -98,9 +137,85 @@ public class SplashActivity extends AppCompatActivity {
     }
 
     private void startWaveReveal() {
-        progressView.animate().alpha(0f).setDuration(200L).start();
+        if (revealed) {
+            return;
+        }
+        revealed = true;
+        progressView.animate().alpha(0f).setDuration(180L).start();
         waveBackground.animateReveal(WAVE_REVEAL_MS, null);
         moveBrandToTopLeft(true);
+        animateLoginCardEntrance();
+    }
+
+    private void showLoginFinalStateImmediate() {
+        revealed = true;
+        progressView.setAlpha(0f);
+        waveBackground.setRevealImmediate(true);
+        moveBrandToTopLeft(false);
+        authScroll.setVisibility(View.VISIBLE);
+        authHeader.setAlpha(1f);
+        authHeader.setTranslationY(0f);
+        authCard.setTranslationY(0f);
+        View[] items = { emailContainer, passwordContainer, btnSubmit, btnToggleMode };
+        for (View item : items) {
+            item.setAlpha(1f);
+            item.setTranslationY(0f);
+        }
+    }
+
+    private void animateLoginCardEntrance() {
+        float density = getResources().getDisplayMetrics().density;
+        FastOutSlowInInterpolator fastOutSlowIn = new FastOutSlowInInterpolator();
+
+        authScroll.setVisibility(View.VISIBLE);
+
+        // Titre & sous-titre en fondu + glissement vers le haut
+        tvAuthTitle.setAlpha(0f);
+        tvAuthTitle.setTranslationY(22f * density);
+        tvAuthTitle.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(220L)
+                .setDuration(420L)
+                .setInterpolator(fastOutSlowIn)
+                .start();
+
+        tvAuthSubtitle.setAlpha(0f);
+        tvAuthSubtitle.setTranslationY(22f * density);
+        tvAuthSubtitle.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(280L)
+                .setDuration(420L)
+                .setInterpolator(fastOutSlowIn)
+                .start();
+
+        // Carte crème monte du bas (~500 ms, décélération)
+        float cardOffset = 420f * density;
+        authCard.setTranslationY(cardOffset);
+        authCard.setAlpha(0.95f);
+        authCard.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .setStartDelay(180L)
+                .setDuration(CARD_ENTER_MS)
+                .setInterpolator(fastOutSlowIn)
+                .start();
+
+        // Éléments de la carte en décalé (60 ms)
+        View[] items = { emailContainer, passwordContainer, btnSubmit, btnToggleMode };
+        for (int i = 0; i < items.length; i++) {
+            View item = items[i];
+            item.setAlpha(0f);
+            item.setTranslationY(20f * density);
+            item.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setStartDelay(320L + i * STAGGER_MS)
+                    .setDuration(360L)
+                    .setInterpolator(fastOutSlowIn)
+                    .start();
+        }
     }
 
     private void moveBrandToTopLeft(boolean animate) {
@@ -110,7 +225,6 @@ public class SplashActivity extends AppCompatActivity {
             float marginLeft = 20f * density;
             float marginTop = 28f * density;
 
-            // Position actuelle (sans translation) au centre du conteneur
             float centerX = brandContainer.getLeft();
             float centerY = brandContainer.getTop();
             float scaledOffsetX = brandContainer.getWidth() * (1f - targetScale) / 2f;
@@ -137,6 +251,19 @@ public class SplashActivity extends AppCompatActivity {
         });
     }
 
+    private void togglePasswordVisibility() {
+        passwordVisible = !passwordVisible;
+        int selection = etPassword.getSelectionEnd();
+        if (passwordVisible) {
+            etPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+            btnTogglePassword.setImageResource(R.drawable.ic_eye_off);
+        } else {
+            etPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            btnTogglePassword.setImageResource(R.drawable.ic_eye_open);
+        }
+        etPassword.setSelection(Math.max(0, selection));
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -160,10 +287,16 @@ public class SplashActivity extends AppCompatActivity {
         if (waveBackground != null) {
             waveBackground.cancelAllAnimations();
         }
-        brandContainer.animate().cancel();
-        logoView.animate().cancel();
-        titleView.animate().cancel();
-        progressView.animate().cancel();
+        View[] animatedViews = {
+                brandContainer, logoView, titleView, progressView,
+                tvAuthTitle, tvAuthSubtitle, authCard,
+                emailContainer, passwordContainer, btnSubmit, btnToggleMode
+        };
+        for (View view : animatedViews) {
+            if (view != null) {
+                view.animate().cancel();
+            }
+        }
         super.onDestroy();
     }
 }

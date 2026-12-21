@@ -5,4 +5,18 @@
     <string name="splash_tagline">Gestion universitaire simplifiée</string>
     <string name="academic_year_label">Année universitaire %1$s</string>
     <string name="notification_decorative_msg">Icône décorative : aucune notification active pour le moment.</string>
+    <string name="auth_login_title">Bon retour</string>
+    <string name="auth_login_subtitle">Reprenez là où vous vous êtes arrêté</string>
+    <string name="auth_register_title">Créer un compte</string>
+    <string name="auth_register_subtitle">Rejoignez votre portail universitaire</string>
+    <string name="auth_hint_name">Nom complet</string>
+    <string name="auth_hint_email">Adresse e-mail</string>
+    <string name="auth_hint_password">Mot de passe</string>
+    <string name="auth_hint_confirm">Confirmer le mot de passe</string>
+    <string name="auth_btn_login">Se connecter</string>
+    <string name="auth_btn_register">Créer mon compte</string>
+    <string name="auth_link_to_register">Nouveau ? Créer un compte</string>
+    <string name="auth_link_to_login">Déjà un compte ? Se connecter</string>
+    <string name="auth_back_cd">Retour</string>
+    <string name="auth_toggle_password_cd">Afficher ou masquer le mot de passe</string>
 </resources>
