@@ -811,21 +811,20 @@ public class MainActivity extends AppCompatActivity {
 
     private void performLogout(String token) {
         clearSession();
-        showTab(TAB_ACCOUNT);
         executor.execute(() -> {
             try {
-                ApiResponse response = request("POST", API_BASE + "/logout", token, "{}");
-                if (response.code < 200 || response.code >= 300) {
-                    mainHandler.post(() -> Toast.makeText(this,
-                            "Déconnexion locale effectuée; le serveur n'a pas confirmé la révocation.",
-                            Toast.LENGTH_LONG).show());
-                }
-            } catch (Exception exception) {
-                mainHandler.post(() -> Toast.makeText(this,
-                        "Déconnexion locale effectuée; serveur injoignable.",
-                        Toast.LENGTH_LONG).show());
+                request("POST", API_BASE + "/logout", token, "{}");
+            } catch (Exception ignored) {
+                // La déconnexion locale est déjà effectuée.
             }
         });
+        Toast.makeText(this, "Déconnexion réussie.", Toast.LENGTH_SHORT).show();
+        Intent loginIntent = new Intent(this, SplashActivity.class);
+        loginIntent.putExtra(SplashActivity.EXTRA_SKIP_SPLASH, true);
+        loginIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(loginIntent);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        finish();
     }
 
     private MaterialCardView createStudentCard(JSONObject student, String token) {
@@ -1567,11 +1566,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public static ApiResponse request(String method, String urlString, String token, String jsonBody) throws Exception {
+        return request(method, urlString, token, jsonBody, 15000);
+    }
+
+    public static ApiResponse request(String method, String urlString, String token, String jsonBody, int timeoutMs) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(urlString).openConnection();
         try {
             connection.setRequestMethod(method);
-            connection.setConnectTimeout(8000);
-            connection.setReadTimeout(8000);
+            connection.setConnectTimeout(timeoutMs);
+            connection.setReadTimeout(timeoutMs);
             connection.setRequestProperty("Accept", "application/json");
             connection.setRequestProperty("Accept-Language", "fr");
             connection.setRequestProperty("Connection", "close");
