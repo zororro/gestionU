@@ -1,0 +1,739 @@
+{
+  "info": {
+    "_postman_id": "ea13b369-2013-4f4d-8a5f-3e6e98fd2502",
+    "name": "Gestion universitaire API",
+    "description": "Collection de tests pour l'API GestionU. Connectez-vous avec le compte de test pour enregistrer automatiquement le jeton Sanctum.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"nouveau@example.com\",\n  \"password\": \"password\",\n  \"password_confirmation\": \"password\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/register",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "register"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const response = pm.response.json();",
+              "if (response.token) {",
+              "    pm.collectionVariables.set('token', response.token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Filières",
+      "item": [
+        {
+          "name": "Liste",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/filieres",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "filieres"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Création",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"POSTMAN-INFO\",\n  \"nom\": \"Informatique\",\n  \"description\": \"Exemple de filière\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/filieres",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "filieres"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/filieres/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "filieres",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Modification",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"POSTMAN-INFO\",\n  \"nom\": \"Informatique mise à jour\",\n  \"description\": \"Exemple modifié\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/filieres/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "filieres",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suppression",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/filieres/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "filieres",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enseignants",
+      "item": [
+        {
+          "name": "Liste",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/enseignants",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enseignants"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Création",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Camara\",\n  \"prenom\": \"Moussa\",\n  \"email\": \"moussa.postman@example.com\",\n  \"specialite\": \"Génie logiciel\",\n  \"telephone\": \"+223 70 00 0000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/enseignants",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enseignants"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/enseignants/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enseignants",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Modification",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Camara\",\n  \"prenom\": \"Moussa\",\n  \"email\": \"moussa.postman@example.com\",\n  \"specialite\": \"Architecture logicielle\",\n  \"telephone\": \"+223 70 00 0000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/enseignants/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enseignants",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suppression",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/enseignants/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "enseignants",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Étudiants",
+      "item": [
+        {
+          "name": "Liste",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/etudiants",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "etudiants"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Création",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricule\": \"POSTMAN-ETU-001\",\n  \"nom\": \"Diallo\",\n  \"prenom\": \"Aminata\",\n  \"email\": \"aminata.postman@example.com\",\n  \"telephone\": \"+223 70 00 0001\",\n  \"date_naissance\": \"2003-04-12\",\n  \"filiere_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/etudiants",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "etudiants"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/etudiants/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "etudiants",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Modification",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricule\": \"POSTMAN-ETU-001\",\n  \"nom\": \"Diallo\",\n  \"prenom\": \"Aminata\",\n  \"email\": \"aminata.postman@example.com\",\n  \"telephone\": \"+223 70 00 0001\",\n  \"date_naissance\": \"2003-04-12\",\n  \"filiere_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/etudiants/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "etudiants",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suppression",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/etudiants/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "etudiants",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cours",
+      "item": [
+        {
+          "name": "Liste",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cours",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cours"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Création",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"POSTMAN-COURS-001\",\n  \"intitule\": \"API REST avec Laravel\",\n  \"description\": \"Exemple de cours\",\n  \"volume_horaire\": 45,\n  \"filiere_id\": 1,\n  \"enseignant_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/cours",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cours"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Détail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cours/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cours",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Modification",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"POSTMAN-COURS-001\",\n  \"intitule\": \"API REST avancée avec Laravel\",\n  \"description\": \"Exemple modifié\",\n  \"volume_horaire\": 50,\n  \"filiere_id\": 1,\n  \"enseignant_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/cours/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cours",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Suppression",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cours/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cours",
+                "1"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "User",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/user",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "user"
+          ]
+        }
+      }
+    },
+    {
+      "name": "User_list",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/user_list",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "user_list"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/logout",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "logout"
+          ]
+        }
+      }
+    }
+  ]
+}

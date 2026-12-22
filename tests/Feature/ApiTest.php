@@ -7,6 +7,7 @@ use App\Models\Enseignant;
 use App\Models\Etudiant;
 use App\Models\Filiere;
 use App\Models\User;
+use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -49,29 +50,33 @@ class ApiTest extends TestCase
         $info = Filiere::create(['code' => 'INFO', 'nom' => 'Informatique', 'description' => 'Génie logiciel']);
         $gest = Filiere::create(['code' => 'GEST', 'nom' => 'Gestion', 'description' => 'Comptabilité']);
 
-        // Lecture publique
         $this->getJson('/api/filieres')
-            ->assertOk()
-            ->assertJsonCount(2, 'data')
-            ->assertJsonFragment(['code' => 'INFO', 'nom' => 'Informatique']);
-
-        $this->getJson('/api/filieres/'.$info->id)
-            ->assertOk()
-            ->assertJsonPath('data.code', 'INFO');
-
-        $this->getJson('/api/filieres/99999')
-            ->assertNotFound()
-            ->assertJson(['message' => 'Filière introuvable.']);
-
-        $this->getJson('/api/filieres/invalide')
-            ->assertNotFound()
-            ->assertJson(['message' => 'Filière introuvable.']);
-
-        // Création non authentifiée -> 401
+            ->assertUnauthorized();
         $this->postJson('/api/filieres', ['code' => 'MATH', 'nom' => 'Mathématiques'])
             ->assertUnauthorized();
 
         $user = User::factory()->create();
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/filieres')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['code' => 'INFO', 'nom' => 'Informatique']);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/filieres/'.$info->id)
+            ->assertOk()
+            ->assertJsonPath('data.code', 'INFO');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/filieres/99999')
+            ->assertNotFound()
+            ->assertJson(['message' => 'Filière introuvable.']);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/filieres/invalide')
+            ->assertNotFound()
+            ->assertJson(['message' => 'Filière introuvable.']);
 
         // Validation 422
         $this->actingAs($user, 'sanctum')
@@ -138,6 +143,17 @@ class ApiTest extends TestCase
         $this->getJson('/api/stats')
             ->assertOk()
             ->assertExactJson(['data' => ['etudiants' => 1, 'filieres' => 1]]);
+    }
+
+    public function test_user_seeder_creates_one_test_account_with_a_hashed_password(): void
+    {
+        $this->seed(UserSeeder::class);
+
+        $user = User::where('email', 'test@example.com')->firstOrFail();
+        $this->assertTrue(Hash::check('password', $user->password));
+
+        $this->seed(UserSeeder::class);
+        $this->assertDatabaseCount('users', 1);
     }
 
     public function test_api_etudiants_support_pagination_and_latest_order(): void
@@ -398,6 +414,24 @@ class ApiTest extends TestCase
             ->assertJsonStructure(['message', 'user', 'token']);
 
         $token = $login->json('token');
+
+        $this->getJson('/api/user')
+            ->assertUnauthorized();
+        $this->getJson('/api/user_list')
+            ->assertUnauthorized();
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/user')
+            ->assertOk()
+            ->assertJsonPath('email', 'fatou.api@example.com');
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/user_list')
+            ->assertOk()
+            ->assertJsonFragment([
+                'email' => 'fatou.api@example.com',
+                'name' => 'Fatou Api',
+            ]);
 
         $logout = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/logout');
